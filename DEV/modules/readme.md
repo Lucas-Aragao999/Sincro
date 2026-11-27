@@ -1,0 +1,1 @@
+##esse diretorio serve pra armazenar todos os roadmaps e passos que precisam ser feitos ate a entrega integral do projeto

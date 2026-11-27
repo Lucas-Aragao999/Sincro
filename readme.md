@@ -1,4 +1,30 @@
-# HomeScreen
+# Sincro
+
+Protótipo de organizador acadêmico para alunos e professores. Atualmente, as telas usam dados fictícios locais; o backend e a persistência ainda serão definidos com os requisitos do projeto.
+
+## Rodar localmente
+
+Requisitos: Node.js 20.19+ ou 22.12+.
+
+```sh
+npm ci
+npm run dev
+```
+
+Abra o endereço impresso pelo Vite (por padrão, `http://localhost:5173`). Para gerar a versão de produção, use `npm run build`.
+
+## Telas disponíveis
+
+- `/` — apresentação do produto
+- `/login` — tela de entrada demonstrativa
+- `/home` — turmas do aluno
+- `/turma/:classId` e `/atividade/:classId/:activityId` — detalhes
+- `/agenda`, `/perfil` e `/configuracoes`
+- `/create-activity` e `/painel-professor`
+
+---
+
+## Documentação anterior da tela HomeScreen
 
 Tela principal do **Sincro — Academic Management**. Exibe as turmas do usuário, permite busca, filtragem, ordenação e entrada em novas turmas via código.
 
