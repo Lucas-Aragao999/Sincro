@@ -1,0 +1,84 @@
+﻿/* Identidade visual e layout responsivo das telas do Sincro. */
+:root{color-scheme:light}
+body{margin:0;background:#f4f5fb;color:#170a38}
+.sc-app,.sc-login,.sc-landing{--ink:#160539;--muted:#686981;--accent:#4c4787;--wash:#dadffc;--line:#dfe2f0;--paper:#fff;font-family:system-ui,sans-serif;color:var(--ink)}
+.sc-app *, .sc-login *, .sc-landing *{box-sizing:border-box}
+.sc-app a,.sc-login a,.sc-landing a{color:inherit;text-decoration:none}
+.sc-app small,.sc-login small,.sc-landing small{color:var(--muted)}
+.sc-app button,.sc-login button,.sc-button{background:var(--ink);color:white!important;border:0;border-radius:8px;padding:11px 16px;font:inherit;cursor:pointer;display:inline-block;text-align:center}
+.sc-app .sc-quiet,.sc-login .sc-quiet{background:#eef0fa;color:var(--ink)!important}
+.sc-app button:disabled,.sc-login button:disabled{opacity:.6;cursor:wait}
+.sc-app :focus-visible,.sc-login :focus-visible,.sc-landing :focus-visible{outline:3px solid #7468ba;outline-offset:3px}
+.sc-logo{font-size:34px;font-weight:750;letter-spacing:.09em;color:var(--accent)!important}
+.sc-logo span{color:#a4a4e4}
+.sc-app{min-height:100dvh;display:grid;grid-template-columns:235px minmax(0,1fr)}
+.sc-sidebar{display:flex;flex-direction:column;background:white;border-right:1px solid var(--line);padding:24px 20px;position:sticky;top:0;height:100dvh}
+.sc-sidebar nav{display:grid;gap:7px;margin-top:42px}
+.sc-sidebar nav a{display:flex;gap:10px;align-items:center;padding:12px;border-radius:8px;color:var(--muted);min-height:44px}
+.sc-sidebar nav a[aria-current]{background:var(--wash);color:var(--ink);font-weight:650}
+.sc-sidebar footer{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+.sc-workspace header,.sc-landing header{background:white;border-bottom:1px solid var(--line);padding:14px clamp(20px,4vw,42px);display:flex;align-items:center;justify-content:space-between}
+.sc-workspace main{width:min(100%,1320px);margin:auto;padding:30px clamp(20px,4vw,42px) 48px}
+.sc-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px}
+.sc-app h1,.sc-login h1{font-size:clamp(25px,4vw,36px)}
+.sc-app h1,.sc-app h2,.sc-app h3,.sc-app p,.sc-login p{margin:0 0 10px}
+.sc-card{display:block;border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:18px;margin-bottom:14px;overflow-wrap:anywhere}
+.sc-grid,.sc-stats{display:grid;gap:16px}
+.sc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sc-stats{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+.sc-stats strong{font-size:27px;display:block}
+.sc-cover{margin:-18px -18px 16px;padding:25px 18px;background:var(--wash);font-size:25px;border-radius:13px 13px 0 0}
+.sc-class:hover{border-color:#a5a1cb}
+.sc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sc-row small{display:block;margin-top:4px}
+.sc-actions{display:flex;gap:8px}
+.sc-app form,.sc-login form{display:grid;gap:14px}
+.sc-app form button,.sc-login form button{justify-self:start}
+.sc-app label,.sc-login label{display:grid;gap:5px;font-weight:600}
+.sc-app input,.sc-app select,.sc-app textarea,.sc-login input{background:white;color:var(--ink);border:1px solid #bbbcd0;border-radius:8px;padding:10px;font:inherit;max-width:100%;min-width:0;width:100%}
+.sc-app textarea{min-height:105px;resize:vertical}
+.sc-status{display:inline-block;background:#eeeafc;color:#4a3d81;padding:5px 9px;border-radius:99px;font-size:.83rem}
+.sc-status[data-status="Atrasada"],[role="alert"]{color:#9b2435}
+.sc-status[data-status="Atrasada"]{background:#ffe7eb}
+.sc-status[data-status="Entregue"]{background:#e2f4e9;color:#206341}
+.sc-text{white-space:pre-wrap}
+.sc-member{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px;justify-items:start}
+.sc-notice{border-left:3px solid var(--accent);padding:10px 14px;background:white}
+.sc-login{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh;background:white}
+.sc-login section,.sc-login aside{padding:clamp(24px,7vw,100px);display:flex;flex-direction:column;justify-content:center;gap:16px}
+.sc-login aside,.sc-landing main{background:var(--wash)}
+.sc-login aside h2,.sc-landing h1{font-size:clamp(32px,5vw,62px);line-height:1.1;margin:0}
+.sc-demo{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+.sc-landing main{display:grid;align-items:center;min-height:calc(100dvh - 75px);padding:clamp(24px,8vw,110px)}
+.sc-landing main section{max-width:680px}
+.sc-landing h1{margin:18px 0}
+.sc-landing p{margin-bottom:24px}
+@media(max-width:700px){
+  .sc-app{display:block}
+  .sc-sidebar{position:fixed;inset:auto 0 0;z-index:2;height:auto;padding:5px 6px max(5px,env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line)}
+  .sc-sidebar>.sc-logo,.sc-sidebar>small,.sc-sidebar footer{display:none}
+  .sc-sidebar nav{display:flex;justify-content:space-around;gap:3px;margin:0}
+  .sc-sidebar nav a{flex:1;flex-direction:column;text-align:center;gap:2px;padding:5px;font-size:11px}
+  .sc-workspace main{padding:22px 16px calc(90px + env(safe-area-inset-bottom))}
+  .sc-heading{align-items:flex-start;flex-wrap:wrap}
+  .sc-grid,.sc-login{grid-template-columns:1fr}
+  .sc-stats{gap:6px}
+  .sc-stats .sc-card{padding:10px}
+  .sc-workspace header{padding:10px 16px}
+  .sc-login aside{display:none}
+}
+
+/* Presets visuais Animated Content e Fade Content do React Bits, recriados em CSS. */
+.sc-intro{padding:45px clamp(24px,8vw,110px);background:white}
+@media(prefers-reduced-motion:no-preference){
+  .sc-fade-content{animation:sc-fade 220ms ease-out}
+  @supports(animation-timeline:view()){
+    .sc-animated-content{animation:sc-reveal linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+  }
+}
+@keyframes sc-fade{from{opacity:.55}to{opacity:1}}
+@keyframes sc-reveal{from{opacity:.55;translate:0 10px}to{opacity:1;translate:0 0}}
+.sc-calendar{max-width:440px}
+.sc-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin-top:13px}
+.sc-days button{padding:6px 0;min-height:40px;background:#f0f1fa;color:var(--ink)!important}
+.sc-days button[aria-pressed="true"]{background:var(--ink);color:white!important}

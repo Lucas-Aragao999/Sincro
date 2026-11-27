@@ -172,3 +172,14 @@ html, body, #root {
   height: 100%;
 }
 ```
+
+## Demonstração do frontend
+
+Na tela de login, use uma das contas abaixo com a senha fictícia **sincro-demo**:
+
+- **professor@sincro.test** — criar turma, publicar atividade e acompanhar entregas.
+- **aluno@sincro.test** — ingressar por código, consultar agenda e enviar texto.
+
+Demonstre os dois papéis no mesmo navegador e endereço. Os dados ficam no armazenamento local e a sessão na aba. Use apenas dados fictícios. O frontend ainda depende da API e do banco para uso compartilhado.
+
+As transições em CSS foram inspiradas em [Animated Content](https://www.reactbits.dev/animations/animated-content) e [Fade Content](https://www.reactbits.dev/animations/fade-content).

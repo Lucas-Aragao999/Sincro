@@ -1,0 +1,11 @@
+﻿# Frontend 01 — Identidade, navegação e sessão
+
+Referências em [initialDocs](../initialDocs/README.MD). D contém 48 referências desktop e M contém as mesmas 48 para celular. Sincro reúne componentes e Identidade*.png reúne a marca. Compare cada estado com o PNG do mesmo prefixo nas duas pastas.
+
+- [ ] Em src/assets/index.css, centralizar cores, tipografia, espaçamentos, bordas e foco em tokens CSS a partir dos prints. Reusar logo e ícones existentes quando coincidirem com a referência. Implementar campos, mensagens e estados com HTML semântico.
+- [ ] Em AppShell, Sidebar e Topbar, implementar menu lateral no desktop e navegação inferior no celular, com área segura e espaço para o último item. Marcar rota ativa e derivar o menu da sessão. Nos prints, “Trocar perfil” representa o protótipo. Na avaliação, a troca exige sair e entrar na outra conta.
+- [ ] Em Landing.jsx e Landing.css, alinhar à referência inicio. Aplicar [Animated Content](https://www.reactbits.dev/animations/animated-content) em uma seção pública abaixo do primeiro bloco e [Fade Content](https://www.reactbits.dev/animations/fade-content) na entrada de um bloco informativo do app. Usar variantes JavaScript/CSS, revisar licença e dependências da origem antes de incorporar em src/components/react-bits/. Registrar origem e versão. Reaproveitar ou substituir Reveal no trecho escolhido para evitar dupla animação. O conteúdo aparece imediatamente com prefers-reduced-motion. Campos, mensagens, foco e ações principais ficam estáveis.
+- [ ] Em LoginScreen e App.jsx, ligar login, consulta de sessão e logout ao módulo 03. Redirecionar aluno para /home e professor para /painel-professor. Tratar sessão expirada, acesso negado e rota inexistente separadamente. Preservar links diretos e conferir a prévia da landing se continuar em uso.
+- [ ] Revisar Profile e Settings com os prints perfil e configuracoes. Ligar dados disponíveis da sessão e manter apenas ações com comportamento definido.
+
+Aceite por imagem: inicio, login, login-professor, login-invalido, login-incorreto, login-carregando, senha-visivel, sessao-expirada, acesso-negado, pagina-inexistente, perfil e configuracoes. Verificar teclado, logout, acesso direto sem sessão e conteúdo visível com movimento reduzido.
