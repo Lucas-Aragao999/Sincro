@@ -23,4 +23,4 @@ O frontend acompanha os módulos 03 e 05 a 09. A sequência de telas, estados e 
 2. [Turmas e publicação](../docs/plans/Plano_26_11_2026_frontend_02_turmas_atividades.md)
 3. [Entregas, agenda e revisão](../docs/plans/Plano_26_11_2026_frontend_03_entregas_agenda.md)
 
-Os [planos por tela e estado](../docs/plans/frontend-telas/README.md) detalham a revisão visual do frontend.
+A implementação segue os [48 planos por tela e estado](../docs/plans/frontend-telas/README.md). Os três planos acima registram o planejamento anterior.

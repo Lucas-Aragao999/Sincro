@@ -1,15 +1,27 @@
-﻿# lista-erro — Painéis
+# Plano · lista-erro
+
+**Objetivo.** Uma nova leitura mostra os cartões e remove o alerta sem trocar de rota.
+
+**Rota.** `/home`.
+
+**Arquivos.** `src/components/Campus.jsx` (Classes e carregamento de turmas em Campus) e `src/assets/Campus.css`. React e React Router.
 
 [Desktop](../../initialDocs/D/lista-erro%20%C2%B7%20Erro%20ao%20carregar%20turmas.png) · [Mobile](../../initialDocs/M/lista-erro%20%C2%B7%20Erro%20ao%20carregar%20turmas.png) · [Base compartilhada](./README.md)
 
-Rota: `/home e /painel-professor`. Área de código: Classes em Campus, CSS da grade.
+## Execução
 
-## Implementação
+- [ ] Preparar o cenário com dados fictícios. Primeira consulta falha; segunda tem dados.
+- [ ] Reproduzir o cenário antes da mudança. Acionar Tentar novamente. Registrar a diferença entre o resultado observado e o objetivo.
+- [ ] Implementar no ponto de entrada indicado. Renderizar falha da consulta com ação de repetição e evitar tratá-la como lista vazia.
+- [ ] Aplicar a composição abaixo nos dois tamanhos.
+- [ ] Repetir o cenário e verificar o objetivo. Registrar resultado e desvios visuais no contexto da sessão.
 
-- [ ] Cartão branco com ícone de alerta, título e instrução
-- [ ] Botão Tentar novamente refaz a leitura
-- [ ] Manter o cabeçalho e o menu
+## Composição visual
 
-## Aceite
+- Cartão branco com ícone de alerta, título e instrução
+- Botão Tentar novamente refaz a leitura
+- Manter o cabeçalho e o menu
 
-- [ ] Reproduzir este estado e comparar as duas larguras com os prints. Conferir ação principal, retorno e navegação por teclado.
+## Aceite visual
+
+- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.

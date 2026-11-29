@@ -1,16 +1,28 @@
-﻿# perfil — Conta e erros
+# Plano · perfil
+
+**Objetivo.** Dados correspondem à sessão e rota privada exige login após sair.
+
+**Rota.** `/perfil`.
+
+**Arquivos.** `src/components/Campus.jsx` (Campus, ramo /perfil) e `src/assets/Campus.css`. React e React Router.
 
 [Desktop](../../initialDocs/D/perfil%20%C2%B7%20Meu%20perfil.png) · [Mobile](../../initialDocs/M/perfil%20%C2%B7%20Meu%20perfil.png) · [Base compartilhada](./README.md)
 
-Rota: `Rotas de conta e fallback`. Área de código: Campus e CSS comum.
+## Execução
 
-## Implementação
+- [ ] Preparar o cenário com dados fictícios. Aluno e professor autenticados.
+- [ ] Reproduzir o cenário antes da mudança. Checar os campos e usar Sair da conta. Registrar a diferença entre o resultado observado e o objetivo.
+- [ ] Implementar no ponto de entrada indicado. Exibir identidade da sessão, papel e escola em leitura; reutilizar logout.
+- [ ] Aplicar a composição abaixo nos dois tamanhos.
+- [ ] Repetir o cenário e verificar o objetivo. Registrar resultado e desvios visuais no contexto da sessão.
 
-- [ ] Título Meu perfil e subtítulo
-- [ ] Cartão com avatar, nome, papel e escola
-- [ ] Nome completo e e-mail institucional em campos de leitura
-- [ ] Texto de administração pela escola e ação Sair da conta
+## Composição visual
 
-## Aceite
+- Título Meu perfil e subtítulo
+- Cartão com avatar, nome, papel e escola
+- Nome completo e e-mail institucional em campos de leitura
+- Texto de administração pela escola e ação Sair da conta
 
-- [ ] Reproduzir este estado e comparar as duas larguras com os prints. Conferir ação principal, retorno e navegação por teclado.
+## Aceite visual
+
+- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.

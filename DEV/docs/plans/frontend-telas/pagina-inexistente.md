@@ -1,15 +1,27 @@
-﻿# pagina-inexistente — Conta e erros
+# Plano · pagina-inexistente
+
+**Objetivo.** 404 estável com destino /home ou /painel-professor.
+
+**Rota.** `Rota desconhecida`.
+
+**Arquivos.** `src/components/Campus.jsx` (Campus e Message) e `src/assets/Campus.css`. React e React Router.
 
 [Desktop](../../initialDocs/D/pagina-inexistente%20%C2%B7%20P%C3%A1gina%20inexistente.png) · [Mobile](../../initialDocs/M/pagina-inexistente%20%C2%B7%20P%C3%A1gina%20inexistente.png) · [Base compartilhada](./README.md)
 
-Rota: `Rotas de conta e fallback`. Área de código: Campus e CSS comum.
+## Execução
 
-## Implementação
+- [ ] Preparar o cenário com dados fictícios. Usuário autenticado com cada papel.
+- [ ] Reproduzir o cenário antes da mudança. Abrir /rota-que-nao-existe, recarregar e voltar pelo CTA. Registrar a diferença entre o resultado observado e o objetivo.
+- [ ] Implementar no ponto de entrada indicado. Aplicar variante 404 na rota curinga; preservar tratamento separado de acesso ao recurso.
+- [ ] Aplicar a composição abaixo nos dois tamanhos.
+- [ ] Repetir o cenário e verificar o objetivo. Registrar resultado e desvios visuais no contexto da sessão.
 
-- [ ] Identificador 404 e cartão com lupa
-- [ ] Título de página não encontrada e explicação
-- [ ] CTA leva ao painel do perfil atual
+## Composição visual
 
-## Aceite
+- Identificador 404 e cartão com lupa
+- Título de página não encontrada e explicação
+- CTA leva ao painel do perfil atual
 
-- [ ] Reproduzir este estado e comparar as duas larguras com os prints. Conferir ação principal, retorno e navegação por teclado.
+## Aceite visual
+
+- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.

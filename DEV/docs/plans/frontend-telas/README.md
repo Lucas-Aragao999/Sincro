@@ -1,6 +1,15 @@
 ﻿# Planos de frontend por tela e estado
 
-Estes planos detalham a revisão visual dos três planos anteriores. Cada estado compartilha a rota e o componente da sua tela quando aplicável.
+Este índice guia a implementação dos 48 pares de referências desktop e mobile. Dentro de cada seção, implemente primeiro a tela principal e depois suas variantes na mesma rota.
+
+`src/App.jsx` monta `Campus`. As telas ativas estão em `src/components/Campus.jsx` e usam `src/assets/Campus.css`. A demonstração guarda sessão em `sessionStorage` e dados em `localStorage`.
+
+## Execução e dependências
+
+- Use `npm run dev` para reproduzir os cenários. Ao fechar um grupo de telas, execute `npm run lint` e `npm run build`.
+- Sessão real depende do módulo 03. Turmas, publicação, entrega e agenda dependem dos módulos 05 a 08. Use os contratos definidos nos módulos responsáveis.
+- Para estados de espera e falha, controle a resposta da operação no ambiente de teste. A validação de sessão, permissões e persistência entre navegadores requer o backend.
+- Ao validar a agenda, inclua um prazo às 02h30 UTC que ainda pertence ao dia anterior em São Paulo. Confira o mesmo dia na marcação do calendário e na lista.
 
 ## Base compartilhada
 

@@ -1,16 +1,28 @@
-﻿# acompanhar — Acompanhamento
+# Plano · acompanhar
+
+**Objetivo.** Contadores batem com a lista, estado por aluno e ações somente para entregas existentes.
+
+**Rota.** `/atividade/:classId/:activityId`.
+
+**Arquivos.** `src/components/Campus.jsx` (Activity, variante professor) e `src/assets/Campus.css`. React e React Router.
 
 [Desktop](../../initialDocs/D/acompanhar%20%C2%B7%20Acompanhar%20entregas.png) · [Mobile](../../initialDocs/M/acompanhar%20%C2%B7%20Acompanhar%20entregas.png) · [Base compartilhada](./README.md)
 
-Rota: `/atividade/:classId/:activityId`. Área de código: Activity em Campus, vista professor.
+## Execução
 
-## Implementação
+- [ ] Preparar o cenário com dados fictícios. Professor responsável, turma com alunos em estados diferentes.
+- [ ] Reproduzir o cenário antes da mudança. Abrir a atividade e acionar Ver entrega em uma linha elegível. Registrar a diferença entre o resultado observado e o objetivo.
+- [ ] Implementar no ponto de entrada indicado. Montar tabela ou linhas responsivas sobre a lista autorizada de matriculados e estados.
+- [ ] Aplicar a composição abaixo nos dois tamanhos.
+- [ ] Repetir o cenário e verificar o objetivo. Registrar resultado e desvios visuais no contexto da sessão.
 
-- [ ] Trilha, título, turma e prazo
-- [ ] Cartão Sobre a atividade
-- [ ] Tabela desktop com aluno, estado e entrega, avatar e contador
-- [ ] Mobile em linhas empilhadas com badge e Ver entrega quando disponível
+## Composição visual
 
-## Aceite
+- Trilha, título, turma e prazo
+- Cartão Sobre a atividade
+- Tabela desktop com aluno, estado e entrega, avatar e contador
+- Mobile em linhas empilhadas com badge e Ver entrega quando disponível
 
-- [ ] Reproduzir este estado e comparar as duas larguras com os prints. Conferir ação principal, retorno e navegação por teclado.
+## Aceite visual
+
+- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
