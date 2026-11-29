@@ -1,7 +1,15 @@
 ﻿// Interface acadêmica com dados fictícios persistidos neste navegador.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
 import "../assets/Campus.css";
+import brand from "../../DEV/docs/initialDocs/Sincro/Logo original.png";
+import eye from "../../DEV/docs/initialDocs/Sincro/Icône/eye.png";
+import shield from "../../DEV/docs/initialDocs/Sincro/Icône/shield.png";
+import check from "../../DEV/docs/initialDocs/Sincro/Icône/check.png";
+import calendar from "../../DEV/docs/initialDocs/Sincro/Icône/calendar.png";
+import file from "../../DEV/docs/initialDocs/Sincro/Icône/file.png";
+import book from "../../DEV/docs/initialDocs/Sincro/Icône/book.png";
+import people from "../../DEV/docs/initialDocs/Sincro/Icône/people.png";
 
 const accounts = Object.assign(Object.create(null), {
   "aluno@sincro.test": { name: "Marina Oliveira", role: "aluno" },
@@ -28,15 +36,62 @@ function Message({ title, to = "/home" }) {
   return <section className="sc-card"><h1>{title}</h1><Link to={to}>Voltar ao início</Link></section>;
 }
 
-// Valida as credenciais fictícias e mostra os erros no formulário.
+// Apresenta o Sincro e direciona cada visitante à entrada apropriada.
+function Welcome({ target, signedIn }) {
+  return <div className="sc-landing">
+    <header className="sc-public-header">
+      <Link to="/"><img className="sc-brand" src={brand} alt="Sincro" /></Link>
+      <div><span>Etec Bento Quirino</span><Link className="sc-button" to={target}>{signedIn ? "Abrir painel" : "Entrar"}</Link></div>
+    </header>
+    <main className="sc-public-content">
+      <div className="sc-hero">
+        <section>
+          <p className="sc-eyebrow">Menos desencontros. Mais aprendizado.</p>
+          <h1>Seu semestre,<br />em sintonia.</h1>
+          <p className="sc-hero-description">Turmas, atividades e entregas em um só lugar. Mais clareza para quem aprende. Mais tempo para quem ensina.</p>
+          <div className="sc-public-actions">
+            <Link className="sc-button" to={target}>{signedIn ? "Abrir painel" : "Entrar no Sincro"}</Link>
+            <a className="sc-button sc-secondary" href="#perfis">Conhecer os perfis</a>
+          </div>
+          <p className="sc-public-note"><img src={shield} alt="" />Seu espaço na Etec Bento Quirino</p>
+        </section>
+        <section className="sc-hero-panel">
+          <div>
+            <p className="sc-eyebrow">Seu aprendizado, conectado</p>
+            <h2>Um passo de cada vez.</h2>
+            <p>Tudo o que você precisa para seguir em frente.</p>
+            <ul>
+              <li><img src={check} alt="" />Encontrar a minha turma</li>
+              <li><img src={calendar} alt="" />Organizar os próximos prazos</li>
+              <li><img src={file} alt="" />Entregar e ficar em dia</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+      <section id="perfis" tabIndex={-1} aria-label="Perfis do Sincro" className="sc-public-profiles sc-animated-content">
+        <article><img src={book} alt="" /><h2>Para quem aprende</h2><p>Entre nas turmas com um código, acompanhe os prazos na agenda e envie suas atividades em texto.</p></article>
+        <article><img src={people} alt="" /><h2>Para quem ensina</h2><p>Crie turmas, publique atividades e acompanhe cada entrega com a organização que a sua rotina merece.</p></article>
+      </section>
+    </main>
+    <footer className="sc-public-content"><span>Sincro · Etec Bento Quirino</span><span>Seu semestre em sintonia.</span></footer>
+  </div>;
+}
+
+// Valida as credenciais fictícias e compartilha o formulário entre os perfis.
 function Login({ onLogin }) {
+  const [teacher, setTeacher] = useState(false);
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const location = useLocation();
+  const emailField = useRef(null);
+  const pendingLogin = useRef(null);
+  useEffect(() => () => window.clearTimeout(pendingLogin.current), []);
 
+  // Inicia a sessão da conta digitada e evita envios concorrentes.
   function submit(event) {
     event.preventDefault();
+    if (pendingLogin.current !== null) return;
     const form = new FormData(event.currentTarget);
     const email = form.get("email").trim().toLowerCase();
     if (!accounts[email] || form.get("password") !== "sincro-demo") {
@@ -45,24 +100,46 @@ function Login({ onLogin }) {
     }
     setError("");
     setBusy(true);
-    window.setTimeout(() => onLogin(email), 250);
+    pendingLogin.current = window.setTimeout(() => onLogin(email), 250);
   }
 
   return <div className="sc-login">
-    <section>
-      <Link className="sc-logo" to="/">Sincro<span>.</span></Link>
-      <h1>Entre no Sincro</h1>
+    <header className="sc-public-header sc-login-mobile">
+      <Link to="/"><img className="sc-brand" src={brand} alt="Sincro" /></Link>
+      <button type="button" onClick={() => emailField.current?.focus()}>Entrar</button>
+    </header>
+    <aside className="sc-login-brand">
+      <Link to="/"><img className="sc-brand" src={brand} alt="Sincro" /></Link>
+      <div>
+        <p className="sc-eyebrow">Etec Bento Quirino</p>
+        <h2>Mais espaço<br />para o que importa:<br />aprender.</h2>
+        <p>Organize a rotina, conecte a turma e acompanhe cada conquista.</p>
+      </div>
+      <small>Sincro · Seu semestre em sintonia.</small>
+    </aside>
+    <main className="sc-login-main">
+      <p className="sc-eyebrow">Bom ter você por aqui</p>
+      <h1>Entre no seu espaço</h1>
+      <p className="sc-login-description">Suas turmas e atividades estão esperando por você.</p>
       {location.state?.expired && <p role="status">Sua sessão expirou. Entre novamente.</p>}
-      <form onSubmit={submit}>
-        <label>E-mail<input name="email" type="email" autoComplete="username" required /></label>
-        <label>Senha<input name="password" type={visible ? "text" : "password"} autoComplete="current-password" required /></label>
-        <button type="button" className="sc-quiet" onClick={() => setVisible(!visible)}>{visible ? "Ocultar senha" : "Mostrar senha"}</button>
+      <form onSubmit={submit} aria-busy={busy}>
+        <label>E-mail institucional<input ref={emailField} name="email" type="email" autoComplete="username" placeholder={teacher ? "rafael@etec.sp.gov.br" : "marina@aluno.etec.sp.gov.br"} required /></label>
+        <div className="sc-password">
+          <label>Senha<input name="password" type={visible ? "text" : "password"} autoComplete="current-password" placeholder="••••••••••" required /></label>
+          <button type="button" className="sc-password-icon" aria-label={visible ? "Ocultar senha" : "Mostrar senha"} onClick={() => setVisible(!visible)}><img src={eye} alt="" /></button>
+        </div>
         {error && <p role="alert">{error}</p>}
-        <button disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
+        <button className="sc-login-submit" disabled={busy}>{busy ? "Entrando…" : teacher ? "Entrar como professor" : "Entrar como aluno"}</button>
+        <button type="button" className="sc-password-toggle" onClick={() => setVisible(!visible)}><img src={eye} alt="" />{visible ? "Ocultar senha" : "Mostrar senha"}</button>
       </form>
-      <p className="sc-demo">Contas de demonstração: aluno@sincro.test ou professor@sincro.test. Senha: sincro-demo.</p>
-    </section>
-    <aside><p>ETEC BENTO QUIRINO</p><h2>Mais espaço para o que importa: aprender.</h2><p>Organize a rotina, conecte a turma e acompanhe suas atividades.</p></aside>
+      <section className="sc-login-demo">
+        <h2>Conheça os dois lados do Sincro</h2>
+        <p>Dados fictícios para explorar o fluxo.</p>
+        <button type="button" className="sc-secondary" disabled={busy} onClick={() => { setTeacher(!teacher); setError(""); }}>{teacher ? "Usar perfil de aluno" : "Usar perfil de professor"}</button>
+        <details><summary>Credenciais da demonstração</summary><p>{teacher ? "professor@sincro.test" : "aluno@sincro.test"} · Senha: sincro-demo</p></details>
+      </section>
+      <Link className="sc-login-back" to="/">Voltar para a página inicial</Link>
+    </main>
   </div>;
 }
 
@@ -279,7 +356,7 @@ export default function Campus() {
     navigate("/login", { replace: true });
   }
 
-  if (location.pathname === "/") return <div className="sc-landing"><header><Link className="sc-logo" to="/">Sincro<span>.</span></Link><Link className="sc-button" to={user ? start : "/login"}>{user ? "Abrir painel" : "Entrar"}</Link></header><main><section><small>ETEC BENTO QUIRINO</small><h1>Mais espaço para o que importa: aprender.</h1><p>Turmas, atividades, prazos e entregas em um só lugar.</p><Link className="sc-button" to={user ? start : "/login"}>Acessar o Sincro</Link></section></main><section className="sc-intro sc-animated-content"><h2>Seu espaço acadêmico</h2><p>Alunos acompanham prazos e enviam atividades. Professores organizam turmas, publicam atividades e conferem entregas.</p></section></div>;
+  if (location.pathname === "/") return <Welcome target={user ? start : "/login"} signedIn={Boolean(user)} />;
   if (location.pathname === "/login") return user ? <Navigate to={start} replace /> : <Login onLogin={login} />;
   if (!user) return <Navigate to="/login" replace state={{ expired: true }} />;
 

@@ -44,15 +44,59 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-text{white-space:pre-wrap}
 .sc-member{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px;justify-items:start}
 .sc-notice{border-left:3px solid var(--accent);padding:10px 14px;background:white}
-.sc-login{display:grid;grid-template-columns:1fr 1fr;min-height:100dvh;background:white}
-.sc-login section,.sc-login aside{padding:clamp(24px,7vw,100px);display:flex;flex-direction:column;justify-content:center;gap:16px}
-.sc-login aside,.sc-landing main{background:var(--wash)}
-.sc-login aside h2,.sc-landing h1{font-size:clamp(32px,5vw,62px);line-height:1.1;margin:0}
-.sc-demo{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
-.sc-landing main{display:grid;align-items:center;min-height:calc(100dvh - 75px);padding:clamp(24px,8vw,110px)}
-.sc-landing main section{max-width:680px}
-.sc-landing h1{margin:18px 0}
-.sc-landing p{margin-bottom:24px}
+.sc-landing,.sc-login{--ink:#110336;--muted:#697087;background:#f4f5fb;min-height:100dvh;font-size:14px;line-height:1.5}
+.sc-brand{display:block;width:144px;height:auto}
+.sc-landing .sc-public-header,.sc-login .sc-public-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 max(24px,calc((100% - 1280px)/2));min-height:104px;background:#fff;border-bottom:1px solid var(--line)}
+.sc-public-header div{display:flex;align-items:center;gap:14px;color:var(--muted)}
+.sc-public-content{width:min(calc(100% - 48px),1280px);margin-inline:auto}
+.sc-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:40px;padding:54px 10px 42px 0}
+.sc-eyebrow{font-size:11px;font-weight:650;text-transform:uppercase;color:var(--accent)}
+.sc-hero h1{font-size:clamp(40px,4.45vw,64px);line-height:1.5;margin:22px 0 28px;letter-spacing:-.02em}
+.sc-hero-description{max-width:520px;color:var(--muted);font-size:18px;margin:0 0 32px}
+.sc-public-actions{display:flex;gap:12px}
+.sc-login .sc-secondary,.sc-landing .sc-secondary{background:#e2e2e2;border:1px solid #808080;color:var(--ink)!important}
+.sc-public-note,.sc-hero-panel li,.sc-login .sc-password-toggle{display:flex;align-items:center;gap:12px}
+.sc-public-note{color:var(--accent);font-size:12px;margin:20px 0 0}
+.sc-public-note img,.sc-hero-panel img,.sc-password-toggle img{width:17px;height:17px;object-fit:contain}
+.sc-hero-panel{display:grid;place-items:center;min-height:476px;padding:32px 18px;border-radius:28px;background:radial-gradient(ellipse at -25% 60%,transparent 54%,#514b8b48 54.2% 64%,transparent 64.2% 68%,#514b8b44 68.2% 78%,transparent 78.2%),linear-gradient(120deg,#dadffc,#a5a8ba)}
+.sc-hero-panel>div{width:min(100%,460px);padding:28px;border-radius:20px;border:1px solid #fff;background:#ffffffbf}
+.sc-hero-panel h2{font-size:30px;line-height:1.25;margin:24px 0}
+.sc-hero-panel p:not(.sc-eyebrow),.sc-public-profiles p{color:var(--muted)}
+.sc-hero-panel ul{display:grid;gap:20px;list-style:none;padding:18px 0 0;margin:20px 0 0;border-top:1px solid var(--line)}
+.sc-public-profiles{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.sc-public-profiles article{padding:24px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.sc-public-profiles img{width:24px;height:24px;object-fit:contain}
+.sc-public-profiles h2{font-size:20px;margin:16px 0 18px}
+.sc-public-profiles p{font-size:15px;margin:0}
+.sc-landing footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:56px 0;color:var(--muted);font-size:12px}
+.sc-login{display:grid;grid-template-columns:48fr 52fr;align-items:center;background:white}
+.sc-login .sc-login-mobile{display:none}
+.sc-login-brand{align-self:stretch;display:grid;grid-template-rows:auto 1fr auto;padding:48px clamp(24px,4.86vw,70px);background:var(--wash)}
+.sc-login-brand>div{align-self:center}
+.sc-login-brand h2{font-size:clamp(30px,3.33vw,48px);line-height:1.5;margin:24px 0 26px}
+.sc-login-brand p:not(.sc-eyebrow){font-size:17px;max-width:420px;color:var(--accent)}
+.sc-login-brand small{color:var(--accent)}
+.sc-login-main{width:min(calc(100% - 48px),400px);margin-inline:auto;padding:32px 0}
+.sc-login-main h1{font-size:32px;letter-spacing:-.02em;margin:20px 0}
+.sc-login-main .sc-login-description{color:var(--muted);font-size:15px;margin-bottom:20px}
+.sc-login-main form{gap:20px}
+.sc-login-main label{gap:7px;font-weight:500}
+.sc-login-main input{min-height:48px;padding:0 14px;border-color:var(--line)}
+.sc-password{position:relative}
+.sc-password input{padding-right:52px}
+.sc-login .sc-password-icon,.sc-login .sc-password-toggle{background:none;color:var(--accent)!important}
+.sc-login .sc-password-icon{position:absolute;right:4px;bottom:2px;width:44px;height:44px;padding:12px}
+.sc-password-icon img{width:18px;height:18px;object-fit:contain}
+.sc-login form .sc-login-submit{width:100%;min-height:44px}
+.sc-login .sc-password-toggle{padding:0;font-size:12px}
+.sc-login-demo{border:1px solid var(--line);border-radius:14px;background:#f4f5fb;padding:24px;margin-top:20px;font-size:12px}
+.sc-login-demo h2{font-size:13px;margin:0 0 16px}
+.sc-login-demo p{color:var(--muted);margin-bottom:16px}
+.sc-login-demo button{width:100%;font-size:14px;min-height:44px}
+.sc-login-demo details{margin-top:8px;color:var(--muted)}
+.sc-login-demo summary{cursor:pointer}
+.sc-login-demo details p{margin:6px 0 0;overflow-wrap:anywhere}
+.sc-login a.sc-login-back{display:inline-block;color:var(--muted);font-size:12px;margin-top:18px}
 @media(max-width:700px){
   .sc-app{display:block}
   .sc-sidebar{position:fixed;inset:auto 0 0;z-index:2;height:auto;padding:5px 6px max(5px,env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line)}
@@ -65,7 +109,19 @@ body{margin:0;background:#f4f5fb;color:#170a38}
   .sc-stats{gap:6px}
   .sc-stats .sc-card{padding:10px}
   .sc-workspace header{padding:10px 16px}
-  .sc-login aside{display:none}
+  .sc-login{display:block;background:#f4f5fb}
+  .sc-login .sc-login-brand,.sc-public-header div>span{display:none}
+  .sc-login .sc-login-mobile{display:flex}
+  .sc-landing .sc-public-header,.sc-login .sc-public-header{min-height:88px}
+  .sc-login-main h1{font-size:30px}
+  .sc-hero,.sc-public-profiles{grid-template-columns:1fr}
+  .sc-hero{padding:29px 0 32px;gap:30px}
+  .sc-hero h1{font-size:clamp(34px,11.3vw,44px);margin:24px 0}
+  .sc-hero-description{font-size:16px;margin-bottom:22px}
+  .sc-public-actions{flex-direction:column}
+  .sc-hero-panel{min-height:0}
+  .sc-hero-panel>div{padding:28px 18px}
+  .sc-hero-panel h2{font-size:24px}
 }
 
 /* Presets visuais Animated Content e Fade Content do React Bits, recriados em CSS. */
