@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Activity, variante aluno) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/entrega-salva%20%C2%B7%20Atividade%20entregue.png) · [Mobile](../../initialDocs/M/entrega-salva%20%C2%B7%20Atividade%20entregue.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/entrega-salva%20%C2%B7%20Atividade%20entregue.png) · [Mobile](../../initialDocs/M/entrega-salva%20%C2%B7%20Atividade%20entregue.png) · [Base compartilhada](./README.md) · [Tela base](./atividade-aluno.md)
 
 ## Execução
 
@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Faixa verde e badge Entregue no topo. Card de leitura com horário e texto, no lugar da edição.
+
+### Mobile · 390 × 844
+
+Faixa e estado acima dos detalhes. Texto enviado quebra no cartão e ação de retorno fica no fluxo.
+
+### Elementos do estado
+
 - Badge Entregue e banner verde no topo
 - Substituir edição por painel de leitura do texto e horário de envio
 - Botão Voltar para a turma; confirmar após recarga
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Recarregar e conferir texto com múltiplas linhas, horário persistido e volta à turma correta.

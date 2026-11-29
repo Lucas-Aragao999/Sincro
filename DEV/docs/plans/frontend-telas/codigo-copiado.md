@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (ClassPage e copy) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/codigo-copiado%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Mobile](../../initialDocs/M/codigo-copiado%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/codigo-copiado%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Mobile](../../initialDocs/M/codigo-copiado%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Base compartilhada](./README.md) · [Tela base](./turma-professor.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Faixa verde entre cabeçalho e código. Botão Copiar continua no cartão.
+
+### Mobile · 390 × 844
+
+Faixa verde na largura do conteúdo e código legível abaixo.
+
+### Elementos do estado
+
 - Faixa verde entre cabeçalho e cartão de código
 - Exibir após sucesso real da área de transferência
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Simular sucesso e falha do clipboard. A faixa de sucesso só aparece após a cópia.

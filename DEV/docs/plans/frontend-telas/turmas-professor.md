@@ -18,6 +18,16 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Saudação e Criar turma no topo, indicadores e cartões das próprias turmas na coluna principal. Calendário e próximos prazos ocupam a lateral.
+
+### Mobile · 390 × 844
+
+Ação abaixo da saudação, indicadores lado a lado e cartões empilhados. Menu inferior exibe as opções do professor.
+
+### Elementos do estado
+
 - Saudação e CTA Criar turma
 - Três indicadores de turmas, publicações e entregas recebidas
 - Busca e cartões das próprias turmas
@@ -25,4 +35,5 @@
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir contagens de publicações e entregas e abrir um cartão com o papel correto.

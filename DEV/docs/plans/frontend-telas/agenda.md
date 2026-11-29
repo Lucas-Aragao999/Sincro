@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Lista de prazos por dia à esquerda e calendário à direita. Cada linha indica atividade, turma, hora e estado.
+
+### Mobile · 390 × 844
+
+Priorizar lista em coluna. Manter acesso à seleção de datas sem sobrepor a navegação inferior.
+
+### Elementos do estado
+
 - Título Minha agenda e subtítulo
 - Cartões agrupados por dia com título, turma, hora, badge e link
 - Calendário Sua semana à direita no desktop; no mobile priorizar lista do print e manter acesso à seleção de datas
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Selecionar dia com prazo, conferir o horário de São Paulo e abrir um item.

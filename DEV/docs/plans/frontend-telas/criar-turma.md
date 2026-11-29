@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Classes, formulário professor) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/criar-turma%20%C2%B7%20Painel%20do%20professor.png) · [Mobile](../../initialDocs/M/criar-turma%20%C2%B7%20Painel%20do%20professor.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/criar-turma%20%C2%B7%20Painel%20do%20professor.png) · [Mobile](../../initialDocs/M/criar-turma%20%C2%B7%20Painel%20do%20professor.png) · [Base compartilhada](./README.md) · [Tela base](./turmas-professor.md)
 
 ## Execução
 
@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Diálogo branco sobre o painel, com título, X, rótulo e campo de nome. Ações na mesma linha.
+
+### Mobile · 390 × 844
+
+Manter margens laterais e empilhar ações. O campo continua acessível com teclado virtual aberto.
+
+### Elementos do estado
+
 - Diálogo sobre o painel do professor com nome obrigatório
 - Fechar, cancelar e criar; ações empilhadas no celular
 - Após sucesso abrir turma e mostrar confirmação
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Enviar nome vazio e depois válido. O resultado abre o detalhe da turma criada uma única vez.

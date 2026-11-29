@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Login) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/login-carregando%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/login-carregando%20%C2%B7%20Login.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/login-carregando%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/login-carregando%20%C2%B7%20Login.png) · [Base compartilhada](./README.md) · [Tela base](./login.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Trocar o texto do CTA dentro do mesmo botão de largura total. Inputs e cartão da demonstração mantêm a composição.
+
+### Mobile · 390 × 844
+
+Manter o botão de largura total entre senha e controle de visibilidade, com texto de andamento centralizado.
+
+### Elementos do estado
+
 - CTA Entrando… ocupa o mesmo espaço
 - Bloquear reenvio e anunciar andamento
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Comparar a posição do botão antes e durante o envio e contar uma única operação.

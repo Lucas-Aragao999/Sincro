@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Publish) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/publicacao-carregando%20%C2%B7%20Publicar%20atividade.png) · [Mobile](../../initialDocs/M/publicacao-carregando%20%C2%B7%20Publicar%20atividade.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/publicacao-carregando%20%C2%B7%20Publicar%20atividade.png) · [Mobile](../../initialDocs/M/publicacao-carregando%20%C2%B7%20Publicar%20atividade.png) · [Base compartilhada](./README.md) · [Tela base](./publicar.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Publicando… substitui o texto na ação primária. O formulário conserva as dimensões.
+
+### Mobile · 390 × 844
+
+O CTA conserva a posição no fluxo e exibe o andamento sem salto de conteúdo.
+
+### Elementos do estado
+
 - CTA Publicando… com reserva de espaço
 - Bloquear operação concorrente e preservar o formulário
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Reter a operação. Pressionar Enter e clicar de novo sem gerar duplicata.

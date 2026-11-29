@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Publish) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/publicacao-invalida%20%C2%B7%20Publicar%20atividade.png) · [Mobile](../../initialDocs/M/publicacao-invalida%20%C2%B7%20Publicar%20atividade.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/publicacao-invalida%20%C2%B7%20Publicar%20atividade.png) · [Mobile](../../initialDocs/M/publicacao-invalida%20%C2%B7%20Publicar%20atividade.png) · [Base compartilhada](./README.md) · [Tela base](./publicar.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Campos inválidos recebem borda destacada e textos de erro imediatamente abaixo. O card de dicas continua na lateral.
+
+### Mobile · 390 × 844
+
+Erros fazem parte do fluxo vertical. O primeiro campo inválido fica visível ao receber foco.
+
+### Elementos do estado
+
 - Destacar título, instruções e data ausentes junto aos campos
 - Manter turma e valores válidos
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Enviar título em branco e prazo incompleto. Os demais valores permanecem.

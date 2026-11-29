@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Indicador 403, card branco com escudo, título e CTA dentro da área de conteúdo do app.
+
+### Mobile · 390 × 844
+
+Card ocupa a coluna abaixo do cabeçalho e mantém CTA acima do menu inferior.
+
+### Elementos do estado
+
 - Identificador 403 e cartão com escudo
 - Título sobre outra turma e explicação sem vazar dados
 - CTA leva às próprias turmas
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Abrir detalhe de outra turma por URL e confirmar que o cartão não revela dados e volta ao painel correto.

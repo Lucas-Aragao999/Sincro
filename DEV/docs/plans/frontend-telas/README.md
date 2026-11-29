@@ -2,6 +2,8 @@
 
 Este índice guia a implementação dos 48 pares de referências desktop e mobile. Dentro de cada seção, implemente primeiro a tela principal e depois suas variantes na mesma rota.
 
+Cada plano descreve a composição em desktop e mobile, o cenário para reproduzir o estado e o resultado esperado. As dimensões indicadas nos títulos são as dos PNGs. As medidas internas, quando indicadas, são estimativas. Quando o print termina antes do conteúdo, use a ordem prevista no plano e confira a rolagem até a última ação.
+
 `src/App.jsx` monta `Campus`. As telas ativas estão em `src/components/Campus.jsx` e usam `src/assets/Campus.css`. A demonstração guarda sessão em `sessionStorage` e dados em `localStorage`.
 
 ## Execução e dependências

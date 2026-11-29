@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Publish) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/publicacao-erro%20%C2%B7%20Publicar%20atividade.png) · [Mobile](../../initialDocs/M/publicacao-erro%20%C2%B7%20Publicar%20atividade.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/publicacao-erro%20%C2%B7%20Publicar%20atividade.png) · [Mobile](../../initialDocs/M/publicacao-erro%20%C2%B7%20Publicar%20atividade.png) · [Base compartilhada](./README.md) · [Tela base](./publicar.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Banner rosa dentro do card, depois dos campos e antes das ações.
+
+### Mobile · 390 × 844
+
+O banner quebra o texto sem encostar nas ações ou sobrepor o menu.
+
+### Elementos do estado
+
 - Banner rosa abaixo dos campos
 - Preservar todos os valores e permitir nova tentativa
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir preservação dos valores e nova tentativa no mesmo formulário.

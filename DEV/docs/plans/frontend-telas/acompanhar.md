@@ -18,6 +18,16 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Trilha, atividade e cartão de descrição antes da tabela. Colunas de aluno, estado e ação, com avatar e contador.
+
+### Mobile · 390 × 844
+
+Lista em linhas empilhadas com badge e Ver entrega perto do aluno correspondente.
+
+### Elementos do estado
+
 - Trilha, título, turma e prazo
 - Cartão Sobre a atividade
 - Tabela desktop com aluno, estado e entrega, avatar e contador
@@ -25,4 +35,5 @@
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir contagem e visibilidade de Ver entrega somente nas linhas com submissão.

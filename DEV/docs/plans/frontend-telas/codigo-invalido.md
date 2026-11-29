@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Classes, formulário de ingresso) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/codigo-invalido%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/codigo-invalido%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/codigo-invalido%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/codigo-invalido%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md) · [Tela base](./ingressar.md)
 
 ## Execução
 
@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Campo do diálogo ganha borda e mensagem de erro. CTA de repetição permanece na área de ações.
+
+### Mobile · 390 × 844
+
+Mensagem fica abaixo do campo e as ações continuam empilhadas. Não prender o campo atrás do teclado.
+
+### Elementos do estado
+
 - Manter diálogo e código digitado
 - Borda e mensagem de erro no campo
 - CTA Tentar novamente sem limpar o formulário
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir contraste, vínculo do erro com o campo e código preservado para edição.

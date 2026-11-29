@@ -18,6 +18,16 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Saudação e ação no topo, três indicadores em linha e busca ao lado de Minhas turmas. Cartões à esquerda, calendário e prazos à direita.
+
+### Mobile · 390 × 844
+
+Ação abaixo da saudação, três indicadores compactos lado a lado e cartões em uma coluna acima do menu inferior.
+
+### Elementos do estado
+
 - Saudação e descrição com CTA Entrar em turma
 - Três indicadores de turmas, atividades a entregar e entregues
 - Busca ao lado de Minhas turmas
@@ -26,4 +36,5 @@
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Buscar e limpar a busca. Conferir capa lilás, docente, rodapé de contagens e destinos dos cartões.

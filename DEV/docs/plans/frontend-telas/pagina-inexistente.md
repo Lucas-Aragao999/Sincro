@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Indicador 404 e card branco com lupa, título e CTA na estrutura autenticada.
+
+### Mobile · 390 × 844
+
+Card em uma coluna, com possibilidade de quebra no título e CTA dentro do card.
+
+### Elementos do estado
+
 - Identificador 404 e cartão com lupa
 - Título de página não encontrada e explicação
 - CTA leva ao painel do perfil atual
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Recarregar rota desconhecida e usar o CTA nos dois papéis. Conferir diferença visual para o 403.

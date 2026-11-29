@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Cartão Preferências e sessão com blocos separados para fuso, sessão, demonstração e sobre.
+
+### Mobile · 390 × 844
+
+Blocos empilhados. As ações, inclusive sair, ficam acessíveis por rolagem vertical.
+
+### Elementos do estado
+
 - Título e cartão Preferências e sessão
 - Blocos separados para fuso de São Paulo, sessão, demonstração e sobre
 - Sair da conta funcional; acesso aos estados restrito à demo
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir rótulo do fuso, saída da conta e visibilidade dos controles exclusivos da demo.

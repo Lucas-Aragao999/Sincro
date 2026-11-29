@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Publish e ClassPage) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/atividade-publicada%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Mobile](../../initialDocs/M/atividade-publicada%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/atividade-publicada%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Mobile](../../initialDocs/M/atividade-publicada%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Base compartilhada](./README.md) · [Tela base](./turma-professor.md)
 
 ## Execução
 
@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Confirmação verde abaixo do cabeçalho e nova atividade visível no cartão de atividades.
+
+### Mobile · 390 × 844
+
+Banner empurra o cartão de código e a lista para baixo, mantendo a linha publicada acessível.
+
+### Elementos do estado
+
 - Faixa verde abaixo do cabeçalho
 - Atualizar imediatamente a lista com título e prazo publicados
 - Conferir que aparece para o aluno na turma e na agenda
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir título e prazo no painel de professor e na agenda do aluno.

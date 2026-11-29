@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Activity, variante professor) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/ver-entrega%20%C2%B7%20Acompanhar%20entregas.png) · [Mobile](../../initialDocs/M/ver-entrega%20%C2%B7%20Acompanhar%20entregas.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/ver-entrega%20%C2%B7%20Acompanhar%20entregas.png) · [Mobile](../../initialDocs/M/ver-entrega%20%C2%B7%20Acompanhar%20entregas.png) · [Base compartilhada](./README.md) · [Tela base](./acompanhar.md)
 
 ## Execução
 
@@ -18,6 +18,16 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Diálogo claro centralizado sobre a lista escurecida, nome do aluno e metadados no topo, texto em caixa clara e ação Fechar entrega.
+
+### Mobile · 390 × 844
+
+Manter margens laterais e limitar a altura do diálogo. Rolar texto longo internamente com fechar alcançável.
+
+### Elementos do estado
+
 - Diálogo sobre acompanhamento escurecido
 - Nome do aluno, atividade e horário de envio
 - Caixa clara com texto e quebras preservadas, Fechar entrega e botão X
@@ -25,4 +35,5 @@
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Abrir duas linhas diferentes e confirmar conteúdo correspondente, quebras de linha e retorno de foco.

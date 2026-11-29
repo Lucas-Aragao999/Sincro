@@ -18,6 +18,16 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Título Meu perfil antes de cartão com avatar, nome, papel e escola. Campos de leitura e ação de saída no cartão.
+
+### Mobile · 390 × 844
+
+Conteúdo em uma coluna, campos abaixo da identidade e saída antes da navegação inferior.
+
+### Elementos do estado
+
 - Título Meu perfil e subtítulo
 - Cartão com avatar, nome, papel e escola
 - Nome completo e e-mail institucional em campos de leitura
@@ -25,4 +35,5 @@
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir dados em ambos os papéis e logout com retorno ao login.

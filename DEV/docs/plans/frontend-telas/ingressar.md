@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Classes, formulário de ingresso) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/ingressar%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/ingressar%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/ingressar%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/ingressar%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md) · [Tela base](./turmas-aluno.md)
 
 ## Execução
 
@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Diálogo branco central sobre o painel escurecido, título e fechar no topo, campo e ações no rodapé.
+
+### Mobile · 390 × 844
+
+Diálogo central com margens laterais. Empilhar CTA de confirmação e Cancelar e permitir rolagem se o teclado ocupar a tela.
+
+### Elementos do estado
+
 - Diálogo branco sobre painel escurecido
 - Título, instrução, campo Código da turma, fechar, cancelar e confirmar
 - Desktop com ações em linha; mobile empilha ações
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Abrir e cancelar por Escape. Confirmar foco inicial no código e retorno de foco.

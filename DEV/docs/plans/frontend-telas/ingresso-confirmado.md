@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Classes e navegação em Campus) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/ingresso-confirmado%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/ingresso-confirmado%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/ingresso-confirmado%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/ingresso-confirmado%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md) · [Tela base](./turmas-aluno.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+A faixa verde fica depois da saudação e antes dos indicadores. A turma nova aparece na grade.
+
+### Mobile · 390 × 844
+
+Banner em toda a coluna antes dos indicadores e cartão novo na pilha de turmas.
+
+### Elementos do estado
+
 - Fechar diálogo e inserir banner verde abaixo da saudação
 - Confirmar pelo nome e exibir novo cartão na lista
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir nome da turma na mensagem e abrir o novo cartão após recarregar.

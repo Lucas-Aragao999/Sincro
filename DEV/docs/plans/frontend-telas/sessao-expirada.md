@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Campus e Login) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/sessao-expirada%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/sessao-expirada%20%C2%B7%20Login.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/sessao-expirada%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/sessao-expirada%20%C2%B7%20Login.png) · [Base compartilhada](./README.md) · [Tela base](./login.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Faixa lilás abaixo da introdução e antes do rótulo de e-mail, dentro da coluna de autenticação.
+
+### Mobile · 390 × 844
+
+O aviso quebra dentro das margens da coluna e empurra o formulário para baixo.
+
+### Elementos do estado
+
 - Banner lilás informativo entre introdução e campos
 - Mostrar somente após expiração real ou cenário explícito da demo
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Reproduzir expiração real e conferir aviso antes dos campos. Comparar com o login anônimo comum.

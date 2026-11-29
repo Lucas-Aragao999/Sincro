@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Login) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/login-invalido%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/login-invalido%20%C2%B7%20Login.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/login-invalido%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/login-invalido%20%C2%B7%20Login.png) · [Base compartilhada](./README.md) · [Tela base](./login.md)
 
 ## Execução
 
@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Dois campos com borda de erro e mensagens imediatamente abaixo. A coluna branca acomoda o aumento de altura mantendo o painel institucional.
+
+### Mobile · 390 × 844
+
+Mensagens entram no fluxo entre campo e rótulo seguinte, deslocando o CTA e o cartão para baixo.
+
+### Elementos do estado
+
 - Bordas vermelhas no e-mail inválido e senha ausente
 - Mensagens específicas abaixo de cada campo
 - Mover foco ao primeiro erro
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Comparar com login base. Erros ficam associados aos campos e nenhum texto sobrepõe o botão de visibilidade.

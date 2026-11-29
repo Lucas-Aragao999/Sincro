@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (ClassPage, variante professor) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/turma-nova%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Mobile](../../initialDocs/M/turma-nova%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/turma-nova%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Mobile](../../initialDocs/M/turma-nova%20%C2%B7%20Projeto%20Integrador%20%C2%B7%202%C2%BA%20A.png) · [Base compartilhada](./README.md) · [Tela base](./turma-professor.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Cartão de código acima da área vazia de atividades, com ação de publicação associada à turma.
+
+### Mobile · 390 × 844
+
+Título e ação de publicação empilhados, cartão do código e vazio abaixo.
+
+### Elementos do estado
+
 - Cabeçalho da turma nova e cartão do código
 - Estado sem atividades com ícone, orientação e Nova atividade
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Abrir a URL direta e conferir que Nova atividade mantém a turma de destino.

@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Classes, formulário de ingresso) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/matricula-existente%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/matricula-existente%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/matricula-existente%20%C2%B7%20Minhas%20turmas.png) · [Mobile](../../initialDocs/M/matricula-existente%20%C2%B7%20Minhas%20turmas.png) · [Base compartilhada](./README.md) · [Tela base](./ingressar.md)
 
 ## Execução
 
@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+No diálogo, mostrar que o vínculo já existe e oferecer Abrir minha turma e Cancelar.
+
+### Mobile · 390 × 844
+
+Ações em coluna abaixo da mensagem. Manter fechar no canto superior.
+
+### Elementos do estado
+
 - Mostrar que o aluno já pertence à turma
 - CTA Abrir minha turma navega para a turma encontrada
 - Manter opção Cancelar
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Abrir a turma pelo CTA e confirmar que continua existindo uma única matrícula.

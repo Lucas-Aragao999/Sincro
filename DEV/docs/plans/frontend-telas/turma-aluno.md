@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Trilha e título acima do cartão Atividades. Cada linha tem título, prazo e badge do aluno.
+
+### Mobile · 390 × 844
+
+Linhas em coluna com badge sem sobreposição. Usar menu inferior do aluno.
+
+### Elementos do estado
+
 - Trilha Minhas turmas > turma, título e professor/contagem
 - Cartão Atividades com título, prazo e badge por linha
 - Mobile empilha metadados e badge; código e publicação ficam restritos ao professor
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir que código e publicação estão ausentes, e que o link de cada linha abre o detalhe correspondente.

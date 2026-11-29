@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Login) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/login-incorreto%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/login-incorreto%20%C2%B7%20Login.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/login-incorreto%20%C2%B7%20Login.png) · [Mobile](../../initialDocs/M/login-incorreto%20%C2%B7%20Login.png) · [Base compartilhada](./README.md) · [Tela base](./login.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Faixa rosa entre senha e CTA, alinhada à largura do formulário. O painel lilás conserva o texto institucional.
+
+### Mobile · 390 × 844
+
+Faixa rosa em toda a coluna antes do CTA. Permitir quebra da mensagem sem cortar o ícone.
+
+### Elementos do estado
+
 - Banner rosa com ícone e erro genérico acima do CTA
 - Preservar e-mail para corrigir e tentar novamente
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Manter a mensagem genérica no banner e conferir que editar a senha não desloca o foco para fora do formulário.

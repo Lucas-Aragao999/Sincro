@@ -6,7 +6,7 @@
 
 **Arquivos.** `src/components/Campus.jsx` (Activity, formulário aluno) e `src/assets/Campus.css`. React e React Router.
 
-[Desktop](../../initialDocs/D/entrega-carregando%20%C2%B7%20Detalhe%20da%20atividade.png) · [Mobile](../../initialDocs/M/entrega-carregando%20%C2%B7%20Detalhe%20da%20atividade.png) · [Base compartilhada](./README.md)
+[Desktop](../../initialDocs/D/entrega-carregando%20%C2%B7%20Detalhe%20da%20atividade.png) · [Mobile](../../initialDocs/M/entrega-carregando%20%C2%B7%20Detalhe%20da%20atividade.png) · [Base compartilhada](./README.md) · [Tela base](./atividade-aluno.md)
 
 ## Execução
 
@@ -18,9 +18,20 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Enviando entrega… ocupa o lugar da ação no card. Textarea mantém o rascunho.
+
+### Mobile · 390 × 844
+
+Manter a ação abaixo do campo sem deslocá-la ou ocultá-la atrás do menu.
+
+### Elementos do estado
+
 - CTA Enviando entrega… no mesmo lugar
 - Preservar texto e bloquear envio duplicado
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Com resposta retida, validar o texto de andamento e uma única operação.

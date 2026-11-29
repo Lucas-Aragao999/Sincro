@@ -18,10 +18,21 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Cabeçalho com trilha, título e Nova atividade. Cartão de código acima do cartão Atividades, cópia alinhada no mesmo bloco.
+
+### Mobile · 390 × 844
+
+Botão Nova atividade abaixo do título. Código e ação de cópia continuam juntos no cartão.
+
+### Elementos do estado
+
 - Título, metadados e Nova atividade
 - Cartão do código com botão Copiar código
 - Listagem com links para acompanhamento; CTA abaixo do título no celular
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Confirmar que o clique em uma atividade abre o acompanhamento e que o código pertence à turma aberta.

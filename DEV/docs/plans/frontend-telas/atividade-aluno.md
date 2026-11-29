@@ -18,6 +18,16 @@
 
 ## Composição visual
 
+### Desktop · 1440 × 1080
+
+Cabeçalho com trilha, título e badge. Instruções e entrega à esquerda, prazo e formato texto no card à direita.
+
+### Mobile · 390 × 844
+
+Prazo aparece antes das instruções. A entrega vem depois, com textarea e ação em toda a área útil.
+
+### Elementos do estado
+
 - Trilha, título, professor e badge Pendente
 - Sobre a atividade com instruções
 - Cartão Prazo de entrega com data, hora, fuso e formato texto
@@ -26,4 +36,5 @@
 
 ## Aceite visual
 
-- [ ] Comparar com os PNGs em 1440 e 390 px usando dados equivalentes. Conferir os elementos acima, foco visível e acesso à última ação com teclado.
+- [ ] Conferir a composição nos tamanhos dos dois PNGs com dados equivalentes. Quando o print terminar antes da última ação, rolar até ela e verificar que o menu não a cobre.
+- [ ] Conferir a ordem de leitura, o fuso exibido e o acesso ao textarea.
