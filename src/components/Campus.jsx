@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } fr
 import "../assets/Campus.css";
 import brand from "../../DEV/docs/initialDocs/Sincro/Logo original.png";
 import eye from "../../DEV/docs/initialDocs/Sincro/Icône/eye.png";
+import warning from "../../DEV/docs/initialDocs/Sincro/Icône/warn.png";
 import shield from "../../DEV/docs/initialDocs/Sincro/Icône/shield.png";
 import check from "../../DEV/docs/initialDocs/Sincro/Icône/check.png";
 import calendar from "../../DEV/docs/initialDocs/Sincro/Icône/calendar.png";
@@ -20,6 +21,18 @@ const initial = {
   classes: [{ id: "ds", name: "Desenvolvimento de Sistemas", code: "SINCRO", members: ["aluno@sincro.test"] }],
   activities: [{ id: "diagrama", classId: "ds", title: "Diagrama de casos de uso", instructions: "Modele os principais casos de uso do projeto.", deadline: new Date(Date.now() + 86400000).toISOString(), deliveries: {} }],
 };
+const staticDemo = import.meta.env.MODE === "pages";
+
+// Consulta o catálogo ou envia uma alteração autenticada pela sessão do navegador.
+async function classRequest(path = "", values, signal) {
+  const response = await fetch("/api/classes" + path, {
+    method: values ? "POST" : "GET",
+    headers: values ? { "Content-Type": "application/json" } : undefined,
+    body: values ? JSON.stringify(values) : undefined,
+    signal,
+  });
+  return { ...await response.json(), status: response.status };
+}
 
 const formatDate = (date) => new Intl.DateTimeFormat("pt-BR", {
   dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo",
@@ -77,30 +90,82 @@ function Welcome({ target, signedIn }) {
   </div>;
 }
 
-// Valida as credenciais fictícias e compartilha o formulário entre os perfis.
-function Login({ onLogin }) {
+// Consulta a API de sessão pela mesma origem usada pelo aplicativo.
+async function authRequest(action, body, signal) {
+  // O Pages publica apenas a demonstração estática com as duas contas fictícias.
+  if (staticDemo) {
+    const key = "sincro-demo-user";
+    if (action === "logout") {
+      sessionStorage.removeItem(key);
+      return {};
+    }
+    const email = action === "login" ? body.email : sessionStorage.getItem(key);
+    if (!accounts[email] || (action === "login" && body.password !== "sincro-demo")) {
+      return { status: 401, code: action === "login" ? "INVALID_CREDENTIALS" : "NO_SESSION" };
+    }
+    if (action === "login") sessionStorage.setItem(key, email);
+    return { user: { ...accounts[email], email } };
+  }
+  const response = await fetch(`/api/auth/${action}`, {
+    method: action === "session" ? "GET" : "POST",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+    signal,
+  });
+  if (response.status === 204) return {};
+  const result = await response.json();
+  return { ...result, status: response.status };
+}
+
+// Envia credenciais à API e compartilha o formulário entre os perfis.
+function Login({ onLogin, expired }) {
   const [teacher, setTeacher] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const location = useLocation();
   const emailField = useRef(null);
   const pendingLogin = useRef(null);
-  useEffect(() => () => window.clearTimeout(pendingLogin.current), []);
+  useEffect(() => () => pendingLogin.current?.abort(), []);
 
   // Inicia a sessão da conta digitada e evita envios concorrentes.
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     if (pendingLogin.current !== null) return;
-    const form = new FormData(event.currentTarget);
-    const email = form.get("email").trim().toLowerCase();
-    if (!accounts[email] || form.get("password") !== "sincro-demo") {
-      setError("E-mail ou senha incorretos.");
+    const { email: emailInput, password: passwordInput } = event.currentTarget.elements;
+    const email = emailInput.value.trim().toLowerCase();
+    const password = passwordInput.value;
+    const emailError = !email ? "Informe seu e-mail." : emailInput.validity.typeMismatch ? "Digite um e-mail válido." : "";
+    const passwordError = password ? "" : "Informe sua senha.";
+    setFieldErrors({ email: emailError, password: passwordError });
+    setError("");
+    if (emailError || passwordError) {
+      (emailError ? emailInput : passwordInput).focus();
       return;
     }
-    setError("");
     setBusy(true);
-    pendingLogin.current = window.setTimeout(() => onLogin(email), 250);
+    const controller = new AbortController();
+    pendingLogin.current = controller;
+    try {
+      const result = await authRequest("login", { email, password }, controller.signal);
+      if (result.user) onLogin(result);
+      else if (result.code === "INVALID_CREDENTIALS") setError("E-mail ou senha incorretos.");
+      else if (result.code === "RATE_LIMITED") setError("Muitas tentativas. Aguarde um minuto e tente novamente.");
+      else if (result.code === "INVALID_INPUT") setError("Revise o e-mail e a senha.");
+      else setError("Não foi possível entrar. Tente novamente.");
+    } catch {
+      if (!controller.signal.aborted) setError("Não foi possível entrar. Tente novamente.");
+    } finally {
+      pendingLogin.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  // Limpa o feedback do campo editado e a rejeição da tentativa anterior.
+  function clearError(event) {
+    const { name } = event.currentTarget;
+    setFieldErrors((current) => ({ ...current, [name]: "" }));
+    setError("");
   }
 
   return <div className="sc-login">
@@ -121,22 +186,29 @@ function Login({ onLogin }) {
       <p className="sc-eyebrow">Bom ter você por aqui</p>
       <h1>Entre no seu espaço</h1>
       <p className="sc-login-description">Suas turmas e atividades estão esperando por você.</p>
-      {location.state?.expired && <p role="status">Sua sessão expirou. Entre novamente.</p>}
-      <form onSubmit={submit} aria-busy={busy}>
-        <label>E-mail institucional<input ref={emailField} name="email" type="email" autoComplete="username" placeholder={teacher ? "rafael@etec.sp.gov.br" : "marina@aluno.etec.sp.gov.br"} required /></label>
-        <div className="sc-password">
-          <label>Senha<input name="password" type={visible ? "text" : "password"} autoComplete="current-password" placeholder="••••••••••" required /></label>
-          <button type="button" className="sc-password-icon" aria-label={visible ? "Ocultar senha" : "Mostrar senha"} onClick={() => setVisible(!visible)}><img src={eye} alt="" /></button>
+      {expired && <p className="sc-session-notice" role="status">Sua sessão expirou. Entre novamente.</p>}
+      <form onSubmit={submit} noValidate aria-busy={busy}>
+        <div className="sc-login-field">
+          <label>E-mail institucional<input ref={emailField} name="email" type="email" maxLength={254} autoComplete="username" placeholder={teacher ? "rafael@etec.sp.gov.br" : "marina@aluno.etec.sp.gov.br"} required readOnly={busy} aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? "sc-login-email-error" : undefined} onChange={clearError} /></label>
+          {fieldErrors.email && <p id="sc-login-email-error" className="sc-field-error" role="alert">{fieldErrors.email}</p>}
         </div>
-        {error && <p role="alert">{error}</p>}
+        <div className="sc-login-field">
+          <div className="sc-password">
+            <label>Senha<input name="password" type={visible ? "text" : "password"} maxLength={256} autoComplete="current-password" placeholder="••••••••••" required readOnly={busy} aria-invalid={Boolean(fieldErrors.password)} aria-describedby={fieldErrors.password ? "sc-login-password-error" : undefined} onChange={clearError} /></label>
+            <button type="button" className="sc-password-icon" aria-label={visible ? "Ocultar senha" : "Mostrar senha"} onClick={() => setVisible(!visible)}><img src={eye} alt="" /></button>
+          </div>
+          {fieldErrors.password && <p id="sc-login-password-error" className="sc-field-error" role="alert">{fieldErrors.password}</p>}
+        </div>
+        {error && <p className="sc-login-error" role="alert"><img src={warning} alt="" />{error}</p>}
         <button className="sc-login-submit" disabled={busy}>{busy ? "Entrando…" : teacher ? "Entrar como professor" : "Entrar como aluno"}</button>
         <button type="button" className="sc-password-toggle" onClick={() => setVisible(!visible)}><img src={eye} alt="" />{visible ? "Ocultar senha" : "Mostrar senha"}</button>
       </form>
+      <span className="sc-login-status" role="status">{busy ? "Entrando…" : ""}</span>
       <section className="sc-login-demo">
         <h2>Conheça os dois lados do Sincro</h2>
         <p>Dados fictícios para explorar o fluxo.</p>
         <button type="button" className="sc-secondary" disabled={busy} onClick={() => { setTeacher(!teacher); setError(""); }}>{teacher ? "Usar perfil de aluno" : "Usar perfil de professor"}</button>
-        <details><summary>Credenciais da demonstração</summary><p>{teacher ? "professor@sincro.test" : "aluno@sincro.test"} · Senha: sincro-demo</p></details>
+        {(import.meta.env.DEV || import.meta.env.MODE === "pages" || import.meta.env.VITE_SINCRO_DEMO === "true") && <details><summary>Credenciais da demonstração</summary><p>{teacher ? "professor@sincro.test" : "aluno@sincro.test"} · Senha: sincro-demo</p></details>}
       </section>
       <Link className="sc-login-back" to="/">Voltar para a página inicial</Link>
     </main>
@@ -144,17 +216,59 @@ function Login({ onLogin }) {
 }
 
 // Reúne a lista de turmas e os formulários de criação e ingresso.
-function Classes({ teacher, user, classes, activities, update, email }) {
+function Classes({ teacher, user, classes, activities, update, email, saveClass, loadError, retry }) {
   const [search, setSearch] = useState("");
-  const [form, setForm] = useState(false);
   const [error, setError] = useState("");
+  const [existing, setExisting] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const dialog = useRef(null);
+  const submitting = useRef(false);
   const navigate = useNavigate();
   const pending = activities.filter((item) => status(item, email) !== "Entregue");
+  const visibleClasses = classes?.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const action = teacher ? "Criar turma" : "Entrar em turma";
 
-  function submit(event) {
+  // Abre o formulário e limpa o retorno da tentativa anterior.
+  function openForm() {
+    setError("");
+    setExisting(null);
+    dialog.current.querySelector("form").reset();
+    dialog.current.showModal();
+  }
+
+  // Persiste a ação no catálogo autorizado e só navega após a confirmação.
+  async function submit(event) {
     event.preventDefault();
+    if (submitting.current) return;
     const value = new FormData(event.currentTarget).get("value").trim();
     if (!value) return setError(teacher ? "Informe o nome da turma." : "Informe o código.");
+    if (saveClass) {
+      submitting.current = true;
+      setBusy(true);
+      setError("");
+      setExisting(null);
+      try {
+        const result = await saveClass(value);
+        if (result.status === 409) {
+          setExisting(result.class);
+          return;
+        }
+        if (!result.class) {
+          setError(result.code === "INVALID_CODE" ? "Código de turma inválido." : "Não foi possível salvar. Tente novamente.");
+          return;
+        }
+        dialog.current?.close();
+        navigate(teacher ? "/turma/" + result.class.id : "/home", {
+          state: { notice: teacher ? "Turma criada." : `Você entrou na turma ${result.class.name}.` },
+        });
+      } catch {
+        setError("Não foi possível salvar. Tente novamente.");
+      } finally {
+        submitting.current = false;
+        setBusy(false);
+      }
+      return;
+    }
     if (teacher) {
       const id = crypto.randomUUID();
       const failure = update((data) => ({ ...data, classes: [...data.classes, { id, name: value, code: id.slice(0, 8).toUpperCase(), members: [] }] }));
@@ -168,21 +282,42 @@ function Classes({ teacher, user, classes, activities, update, email }) {
         return { ...data, classes: data.classes.map((item) => item.id === found.id ? { ...item, members: [...item.members, email] } : item) };
       });
       if (result) return setError(result);
-      setForm(false);
+      dialog.current.close();
       setError("");
       navigate("/home", { state: { notice: "Você entrou na turma." } });
     }
   }
 
   return <>
-    <div className="sc-heading"><div><small>{teacher ? "ESPAÇO DO PROFESSOR" : "SEU APRENDIZADO, CONECTADO"}</small><h1>{teacher ? "Painel do professor" : "Olá, " + user.name.split(" ")[0]}</h1></div><button onClick={() => { setForm(!form); setError(""); }}>{teacher ? "Criar turma" : "Entrar em turma"}</button></div>
-    {form && <form className="sc-card" onSubmit={submit}><label>{teacher ? "Nome da turma" : "Código da turma"}<input name="value" required autoFocus /></label>{error && <p role="alert">{error}</p>}<div className="sc-actions"><button>{teacher ? "Criar" : "Entrar"}</button><button type="button" className="sc-quiet" onClick={() => setForm(false)}>Cancelar</button></div></form>}
-    {!teacher && <div className="sc-stats sc-fade-content">{[[classes.length, "Turmas"], [pending.length, "Para entregar"], [activities.length - pending.length, "Entregues"]].map(([value, label]) => <div className="sc-card" key={label}><strong>{value}</strong><small>{label}</small></div>)}</div>}
-    <div className="sc-heading"><h2>Minhas turmas</h2><input aria-label="Buscar turma" placeholder="Buscar turma…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
-    {classes.length === 0 ? <div className="sc-card">Você ainda não tem turmas.</div> : <div className="sc-grid">
-      {classes.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())).map((item) => <Link className="sc-card sc-class" key={item.id} to={"/turma/" + item.id}><div className="sc-cover" aria-hidden="true">▤</div><h3>{item.name}</h3><p>{teacher ? item.members.length + " aluno(s)" : "Prof. Rafael Almeida"}</p><small>{activities.filter((activity) => activity.classId === item.id).length} atividade(s)</small></Link>)}
-      {search && !classes.some((item) => item.name.toLowerCase().includes(search.toLowerCase())) && <p>Nenhuma turma encontrada.</p>}
-    </div>}
+    <div className="sc-heading sc-class-heading">
+      <div><p className="sc-eyebrow">{teacher ? "Espaço do professor" : "Seu aprendizado, conectado"}</p><h1>{teacher ? "Painel do professor" : "Olá, " + user.name.split(" ")[0]}</h1><p>{teacher ? "Organize suas turmas e acompanhe as matrículas." : "Bom te ver por aqui. Vamos dar o próximo passo?"}</p></div>
+      <button onClick={openForm} disabled={!classes}>{action}</button>
+    </div>
+    <dialog ref={dialog} className="sc-class-dialog" aria-labelledby="sc-class-dialog-title" onCancel={(event) => { if (busy) event.preventDefault(); }}>
+      <div className="sc-heading"><h2 id="sc-class-dialog-title">{action}</h2><button type="button" className="sc-quiet" aria-label="Fechar" disabled={busy} onClick={() => dialog.current.close()}>×</button></div>
+      <p>{teacher ? "Escolha o nome da turma." : "Digite o código compartilhado pelo seu professor."}</p>
+      <form noValidate onSubmit={submit} aria-busy={busy}>
+        <label>{teacher ? "Nome da turma" : "Código da turma"}<input name="value" required autoFocus maxLength={teacher ? 120 : 32} readOnly={busy} aria-invalid={Boolean(error)} aria-describedby={error ? "sc-class-form-error" : undefined} onChange={() => { setError(""); setExisting(null); }} /></label>
+        {error && <p id="sc-class-form-error" role="alert">{error}</p>}
+        {existing && <p role="status">Você já faz parte de {existing.name}.</p>}
+        <div className="sc-actions">
+          {existing ? <Link className="sc-button" to={"/turma/" + existing.id} onClick={() => dialog.current.close()}>Abrir minha turma</Link> : <button disabled={busy}>{busy ? "Salvando…" : teacher ? "Criar turma" : "Confirmar ingresso"}</button>}
+          <button type="button" className="sc-quiet" disabled={busy} onClick={() => dialog.current.close()}>Cancelar</button>
+        </div>
+      </form>
+    </dialog>
+    {classes && <div className="sc-stats sc-fade-content">{(teacher
+      ? [[classes.length, "Turmas"], [classes.reduce((total, item) => total + item.members.length, 0), "Matrículas"], [activities.length, "Atividades publicadas"]]
+      : [[classes.length, "Turmas"], [pending.length, "Atividades para entregar"], [activities.length - pending.length, "Atividades entregues"]]
+    ).map(([value, label]) => <div className="sc-card sc-class-stat" key={label}><img src={book} alt="" /><div><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div></div>)}</div>}
+    <div className="sc-heading sc-class-search"><h2>Minhas turmas</h2><input aria-label="Buscar turma" placeholder="Buscar turma…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+    {loadError ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
+      : !classes ? <div className="sc-card" role="status">Carregando turmas…</div>
+      : classes.length === 0 ? <div className="sc-card"><h3>{teacher ? "Crie sua primeira turma" : "Sua primeira turma começa aqui"}</h3><p>{teacher ? "Crie uma turma para receber alunos." : "Peça o código da turma ao seu professor."}</p><button onClick={openForm}>{action}</button></div>
+      : visibleClasses.length === 0 ? <p>Nenhuma turma encontrada.</p>
+      : <div className="sc-grid">
+        {visibleClasses.map((item) => <Link className="sc-card sc-class" key={item.id} to={"/turma/" + item.id}><div className="sc-cover"><img src={book} alt="" /></div><h3>{item.name}</h3><p>{teacher ? item.members.length + " aluno(s)" : item.teacherName || "Rafael Almeida"}</p><small>{activities.filter((activity) => activity.classId === item.id).length} atividade(s)</small></Link>)}
+      </div>}
   </>;
 }
 
@@ -196,7 +331,7 @@ function ClassPage({ classes, teacher, activities, email }) {
   const { classId } = useParams();
   const group = classes.find((item) => item.id === classId);
   const [notice, setNotice] = useState("");
-  if (!group) return <Message title="Acesso negado ou turma inexistente" />;
+  if (!group) return <Message title="Acesso negado ou turma inexistente" to={teacher ? "/painel-professor" : "/home"} />;
   const items = activities.filter((item) => item.classId === classId);
 
   async function copy() {
@@ -209,6 +344,7 @@ function ClassPage({ classes, teacher, activities, email }) {
   }
 
   return <><Link to={teacher ? "/painel-professor" : "/home"}>← Minhas turmas</Link><div className="sc-heading"><h1>{group.name}</h1>{teacher && <Link className="sc-button" to={"/create-activity?turma=" + classId}>Nova atividade</Link>}</div>
+    {!teacher && group.teacherName && <p>Professor: {group.teacherName}</p>}
     {teacher && <div className="sc-card sc-row"><span>Código de ingresso <strong>{group.code}</strong></span><button className="sc-quiet" onClick={copy}>Copiar</button><span role="status">{notice}</span></div>}
     <h2>Atividades</h2>{items.length ? <ActivityList activities={items} email={!teacher && email} /> : <p className="sc-card">Esta turma ainda não tem atividades.</p>}</>;
 }
@@ -311,7 +447,45 @@ function AgendaView({ activities, email }) {
 
 // Carrega o estado local e aplica os limites de navegação da demonstração.
 export default function Campus() {
-  const [email, setEmail] = useState(() => sessionStorage.getItem("sincro-demo-user"));
+  const [session, setSession] = useState(null);
+  const [checking, setChecking] = useState(true);
+  const [sessionError, setSessionError] = useState(false);
+  const [sessionCheck, setSessionCheck] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    authRequest("session", undefined, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.user || result.status === 401) setSession(result);
+        else setSessionError(true);
+      })
+      .catch(() => { if (!controller.signal.aborted) setSessionError(true); })
+      .finally(() => { if (!controller.signal.aborted) setChecking(false); });
+    return () => controller.abort();
+  }, [sessionCheck]);
+  const user = session?.user;
+  const email = user?.email;
+  const [catalog, setCatalog] = useState(null);
+  const [catalogCheck, setCatalogCheck] = useState(0);
+  useEffect(() => {
+    if (staticDemo || !email) return;
+    const controller = new AbortController();
+    classRequest("", undefined, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.status === 401) setSession({ code: result.code });
+        else setCatalog({ email, classes: result.classes ?? null, error: result.status !== 200 });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalog({ email, classes: null, error: true });
+      });
+    return () => controller.abort();
+  }, [email, catalogCheck]);
+  useEffect(() => {
+    if (!session?.expiresAt) return;
+    const timer = window.setTimeout(() => setSession({ code: "SESSION_EXPIRED" }), Math.max(0, Date.parse(session.expiresAt) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [session?.expiresAt]);
   const [data, setData] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("sincro-demo-data")) ?? initial;
@@ -320,13 +494,33 @@ export default function Campus() {
     }
   });
   const [error, setError] = useState("");
-  const user = accounts[email];
   const teacher = user?.role === "professor";
   const start = teacher ? "/painel-professor" : "/home";
   const navigate = useNavigate();
   const location = useLocation();
-  const classes = data.classes.filter((item) => teacher || item.members.includes(email));
-  const activities = data.activities.filter((item) => classes.some((group) => group.id === item.classId));
+  const ownCatalog = catalog?.email === email ? catalog : null;
+  const classes = staticDemo ? data.classes.filter((item) => teacher || item.members.includes(email)) : ownCatalog?.classes;
+  const activities = data.activities.filter((item) => classes?.some((group) => group.id === item.classId));
+
+  // Atualiza o catálogo somente após a resposta da criação ou matrícula.
+  async function saveClass(value) {
+    const result = teacher ? await classRequest("", { name: value }) : await classRequest("/join", { code: value });
+    if (result.status === 401) setSession({ code: result.code });
+    if (result.class) {
+      setCatalog((current) => {
+        if (current?.email !== email) return current;
+        const groups = current.classes.filter((item) => item.id !== result.class.id);
+        return { email, classes: [...groups, result.class].sort((a, b) => a.name.localeCompare(b.name, "pt-BR")), error: false };
+      });
+    }
+    return result;
+  }
+
+  // Repete a leitura após erro, preservando o usuário autenticado.
+  function retry() {
+    setCatalog(null);
+    setCatalogCheck((count) => count + 1);
+  }
 
   function update(change) {
     try {
@@ -343,34 +537,51 @@ export default function Campus() {
     }
   }
 
+  // Usa o papel autenticado pela API para abrir o painel correspondente.
   function login(account) {
-    sessionStorage.setItem("sincro-demo-user", account);
-    setEmail(account);
-    navigate(accounts[account].role === "professor" ? "/painel-professor" : "/home", { replace: true });
+    setSession(account);
+    navigate(account.user.role === "professor" ? "/painel-professor" : "/home", { replace: true });
   }
 
-  function logout() {
-    sessionStorage.removeItem("sincro-demo-user");
-    setEmail(null);
-    setError("");
-    navigate("/login", { replace: true });
+  // Revoga a sessão antes de voltar à entrada, permitindo repetir em caso de falha.
+  async function logout() {
+    try {
+      const result = await authRequest("logout");
+      if (result.status) throw new Error();
+      setSession(null);
+      setCatalog(null);
+      setError("");
+      navigate("/login", { replace: true });
+    } catch {
+      setError("Não foi possível sair da conta. Tente novamente.");
+    }
   }
 
   if (location.pathname === "/") return <Welcome target={user ? start : "/login"} signedIn={Boolean(user)} />;
-  if (location.pathname === "/login") return user ? <Navigate to={start} replace /> : <Login onLogin={login} />;
-  if (!user) return <Navigate to="/login" replace state={{ expired: true }} />;
+  if (checking) return <main className="sc-app"><p role="status">Verificando sessão…</p></main>;
+  if (location.pathname === "/login") return user ? <Navigate to={start} replace /> : <Login onLogin={login} expired={location.state?.expired || session?.code === "SESSION_EXPIRED"} />;
+  if (!user && sessionError) return <main className="sc-app">
+    <section className="sc-card"><p role="alert">Não foi possível verificar a sessão.</p>
+      <button type="button" onClick={() => { setSessionError(false); setChecking(true); setSessionCheck(sessionCheck + 1); }}>Tentar novamente</button>
+    </section>
+  </main>;
+  if (!user) return <Navigate to="/login" replace state={{ expired: session?.code === "SESSION_EXPIRED" }} />;
 
+  const classPanel = { user, classes, activities, update, email, saveClass: staticDemo ? undefined : saveClass, loadError: ownCatalog?.error, retry };
+  const catalogNotice = ownCatalog?.error
+    ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
+    : <p className="sc-card" role="status">Carregando turmas…</p>;
   const nav = [[start, teacher ? "Turmas do professor" : "Minhas turmas", "▤"], ...(!teacher ? [["/agenda", "Minha agenda", "▦"]] : []), ["/perfil", "Meu perfil", "○"], ["/configuracoes", "Configurações", "⚙"]];
   return <div className="sc-app"><aside className="sc-sidebar"><Link className="sc-logo" to={start}>Sincro<span>.</span></Link><small>ETEC BENTO QUIRINO</small><nav aria-label="Menu principal">{nav.map(([to, label, icon]) => <Link key={to} to={to} aria-current={location.pathname === to ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>)}</nav><footer><strong>{user.name}</strong><button className="sc-quiet" onClick={logout}>Sair</button></footer></aside>
     <div className="sc-workspace"><header><Link to={start}>Seu espaço</Link><button className="sc-quiet" onClick={logout}>Sair</button></header><main>
       {(error || location.state?.notice) && <p className="sc-notice" role={error ? "alert" : "status"}>{error || location.state.notice}</p>}
       <Routes>
-        <Route path="/home" element={teacher ? <Navigate to={start} replace /> : <Classes {...{ user, classes, activities, update, email }} />} />
-        <Route path="/painel-professor" element={teacher ? <Classes {...{ teacher, user, classes, activities, update, email }} /> : <Message title="Acesso negado" />} />
-        <Route path="/turma/:classId" element={<ClassPage {...{ classes, teacher, activities, email }} />} />
-        <Route path="/create-activity" element={teacher ? <Publish {...{ classes, update }} /> : <Message title="Acesso negado" />} />
-        <Route path="/atividade/:classId/:activityId" element={<Activity {...{ activities, classes, teacher, email, update }} />} />
-        <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : <AgendaView {...{ activities, email }} />} />
+        <Route path="/home" element={teacher ? <Navigate to={start} replace /> : <Classes {...classPanel} />} />
+        <Route path="/painel-professor" element={teacher ? <Classes {...classPanel} teacher /> : <Message title="Acesso negado" />} />
+        <Route path="/turma/:classId" element={classes ? <ClassPage {...{ classes, teacher, activities, email }} /> : catalogNotice} />
+        <Route path="/create-activity" element={teacher ? classes ? <Publish {...{ classes, update }} /> : catalogNotice : <Message title="Acesso negado" />} />
+        <Route path="/atividade/:classId/:activityId" element={classes ? <Activity {...{ activities, classes, teacher, email, update }} /> : catalogNotice} />
+        <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, email }} /> : catalogNotice} />
         <Route path="/perfil" element={<section className="sc-card"><h1>Meu perfil</h1><h2>{user.name}</h2><p>{email}</p><p>{teacher ? "Professor" : "Aluna"} · Etec Bento Quirino</p></section>} />
         <Route path="/configuracoes" element={<section className="sc-card"><h1>Configurações</h1><p>Idioma: Português (Brasil)</p><p>Horário: São Paulo</p><button className="sc-quiet" onClick={logout}>Sair da conta</button></section>} />
         <Route path="*" element={<Message title="Página inexistente" to={start} />} />

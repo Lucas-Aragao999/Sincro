@@ -29,6 +29,18 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-stats strong{font-size:27px;display:block}
 .sc-cover{margin:-18px -18px 16px;padding:25px 18px;background:var(--wash);font-size:25px;border-radius:13px 13px 0 0}
 .sc-class:hover{border-color:#a5a1cb}
+.sc-class-dialog{width:min(calc(100% - 32px),460px);max-height:calc(100dvh - 32px);padding:24px;border:1px solid var(--line);border-radius:14px;color:var(--ink)}
+.sc-class-dialog::backdrop{background:#16053966}
+.sc-class-dialog .sc-heading h2{margin:0}
+.sc-class-dialog>p{margin-bottom:20px;color:var(--muted)}
+.sc-class-dialog input[aria-invalid="true"]{border-color:#a13c50}
+.sc-class-heading{margin-bottom:24px}
+.sc-class-heading h1{margin-top:16px}
+.sc-class-heading h1+p,.sc-class p{color:var(--muted)}
+.sc-class-search input{width:min(100%,180px)}
+.sc-class-stat{display:flex;gap:14px;align-items:center}
+.sc-class-stat img,.sc-cover img{width:44px;height:44px;object-fit:contain;padding:12px;border-radius:10px;background:var(--wash)}
+.sc-cover img{background:white}
 .sc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sc-row small{display:block;margin-top:4px}
 .sc-actions{display:flex;gap:8px}
@@ -82,6 +94,12 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-login-main form{gap:20px}
 .sc-login-main label{gap:7px;font-weight:500}
 .sc-login-main input{min-height:48px;padding:0 14px;border-color:var(--line)}
+.sc-login-main input[aria-invalid="true"]{border-color:#a13c50}
+.sc-login-main .sc-field-error{margin:5px 0 0;font-size:12px;color:#982e44}
+.sc-login-main .sc-session-notice{margin-bottom:20px;padding:10px 12px;border-radius:8px;background:var(--wash);color:var(--ink)}
+.sc-login-main .sc-login-error{display:flex;align-items:center;gap:10px;margin:0;padding:10px 12px;border:1px solid #efcdd6;border-radius:8px;background:#fbeaf0;color:#982e44;font-size:13px}
+.sc-login-error img{width:16px;height:16px;object-fit:contain;flex:none}
+.sc-login-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sc-password{position:relative}
 .sc-password input{padding-right:52px}
 .sc-login .sc-password-icon,.sc-login .sc-password-toggle{background:none;color:var(--accent)!important}
@@ -108,6 +126,11 @@ body{margin:0;background:#f4f5fb;color:#170a38}
   .sc-grid,.sc-login{grid-template-columns:1fr}
   .sc-stats{gap:6px}
   .sc-stats .sc-card{padding:10px}
+  .sc-class-stat{align-items:flex-start;flex-direction:column;gap:6px}
+  .sc-class-stat img{width:30px;height:30px;padding:7px}
+  .sc-class-stat small{font-size:11px}
+  .sc-class-dialog .sc-actions{flex-direction:column}
+  .sc-class-dialog .sc-actions button{width:100%}
   .sc-workspace header{padding:10px 16px}
   .sc-login{display:block;background:#f4f5fb}
   .sc-login .sc-login-brand,.sc-public-header div>span{display:none}

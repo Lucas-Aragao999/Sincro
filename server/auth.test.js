@@ -1,0 +1,99 @@
+// Exercita o fluxo de sessão contra um PostgreSQL de teste já migrado.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { test } from "node:test";
+import { createApp } from "./app.js";
+import { pool } from "./db.js";
+import { hashPassword, sessionDigest } from "./password.js";
+
+test("login, sessão persistida, expiração e logout", async (context) => {
+  const app = createApp(pool);
+  const runId = randomUUID();
+  const password = randomUUID();
+  const roles = ["aluno", "professor", "professor"];
+  const emails = roles.map((role, index) => `${role}-${index}-${runId}@sincro.test`);
+  const server = app.listen(0, "127.0.0.1");
+  context.after(async () => {
+    try {
+      await new Promise((resolve) => server.close(resolve));
+      await pool.query("DELETE FROM users WHERE email = ANY($1)", [emails]);
+    } finally {
+      await pool.end();
+    }
+  });
+  await once(server, "listening");
+  for (const [index, role] of roles.entries()) {
+    await pool.query("INSERT INTO users (email, name, role, password_hash) VALUES ($1, $2, $3, $4)", [
+      emails[index], `Teste ${role}`, role, await hashPassword(password),
+    ]);
+  }
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const request = (path, options) => fetch(origin + path, options);
+  const login = (email, password, requestOrigin = origin) => request("/api/auth/login", {
+    method: "POST",
+    headers: { Origin: requestOrigin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+
+  assert.equal((await request("/api/health")).status, 200);
+  assert.equal((await request("/api/auth/session")).status, 401);
+  assert.equal((await login("inválido", "")).status, 400);
+  assert.equal((await login(emails[0], "incorreta")).status, 401);
+  assert.equal((await login(emails[0], password, "https://example.test")).status, 403);
+
+  // Autentica os perfis e conserva seus cookies para verificar isolamento.
+  const cookies = [];
+  for (const [index, role] of roles.entries()) {
+    const entry = await login(emails[index], password);
+    assert.equal(entry.status, 200);
+    assert.equal((await entry.json()).user.role, role);
+    const cookie = entry.headers.get("set-cookie");
+    assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /SameSite=Lax/);
+    const headers = { Cookie: cookie.split(";")[0] };
+    cookies.push(headers);
+    const session = await request("/api/auth/session", { headers });
+    assert.equal((await session.json()).user.role, role);
+  }
+
+  // Exercita as operações autenticadas com os cookies emitidos pela API.
+  const classes = (profile, suffix = "", body) => request("/api/classes" + suffix, {
+    method: body ? "POST" : "GET",
+    headers: { ...cookies[profile], Origin: origin, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  assert.equal((await request("/api/classes")).status, 401);
+  assert.equal((await classes(0, "", { name: "Turma" })).status, 403);
+  assert.equal((await classes(1, "", { name: " " })).status, 400);
+  const created = await classes(1, "", { name: "Turma de integração" });
+  assert.equal(created.status, 201);
+  const group = (await created.json()).class;
+  assert.deepEqual((await (await classes(2)).json()).classes, []);
+  assert.deepEqual((await (await classes(0)).json()).classes, []);
+  assert.equal((await classes(1, "/join", { code: group.code })).status, 403);
+  assert.equal((await classes(0, "/join", { code: "0000000000000000" })).status, 404);
+  const enrollment = await Promise.all([classes(0, "/join", { code: group.code.toLowerCase() }), classes(0, "/join", { code: group.code })]);
+  assert.deepEqual(enrollment.map((result) => result.status).sort(), [201, 409]);
+  const [studentClass] = (await (await classes(0)).json()).classes;
+  assert.equal(studentClass.id, group.id);
+  assert.equal(studentClass.code, undefined);
+  assert.equal(studentClass.members, undefined);
+  const [teacherClass] = (await (await classes(1)).json()).classes;
+  assert.deepEqual(teacherClass.members, [emails[0]]);
+
+  for (const [index, role] of roles.entries()) {
+    const headers = cookies[index];
+    if (role === "professor") {
+      await pool.query("UPDATE sessions SET expires_at = now() WHERE token_hash = $1", [
+        sessionDigest(headers.Cookie.split("=")[1]),
+      ]);
+      const expired = await request("/api/auth/session", { headers });
+      assert.equal(expired.status, 401);
+      assert.equal((await expired.json()).code, "SESSION_EXPIRED");
+    }
+    const logout = await request("/api/auth/logout", { method: "POST", headers: { ...headers, Origin: origin } });
+    assert.equal(logout.status, 204);
+    assert.equal((await request("/api/auth/session", { headers })).status, 401);
+  }
+});

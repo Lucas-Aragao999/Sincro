@@ -1,22 +1,15 @@
 # Sincro
 
-Protótipo de organizador acadêmico para alunos e professores. Atualmente, as telas usam dados fictícios locais; o backend e a persistência ainda serão definidos com os requisitos do projeto.
+Organizador acadêmico para alunos e professores. O login integrado usa Express e PostgreSQL. Turmas, atividades e entregas ainda usam dados fictícios locais.
 
 ## Rodar localmente
 
-Requisitos: Node.js 20.19+ ou 22.12+.
-
-```sh
-npm ci
-npm run dev
-```
-
-Abra o endereço impresso pelo Vite (por padrão, `http://localhost:5173`). Para gerar a versão de produção, use `npm run build`.
+Siga as instruções de [login integrado](#login-integrado) para iniciar o banco, a API e o Vite.
 
 ## Telas disponíveis
 
 - `/` — apresentação do produto
-- `/login` — tela de entrada demonstrativa
+- `/login` — entrada de alunos e professores
 - `/home` — turmas do aluno
 - `/turma/:classId` e `/atividade/:classId/:activityId` — detalhes
 - `/agenda`, `/perfil` e `/configuracoes`
@@ -183,3 +176,33 @@ Na tela de login, use uma das contas abaixo com a senha fictícia **sincro-demo*
 Demonstre os dois papéis no mesmo navegador e endereço. Os dados ficam no armazenamento local e a sessão na aba. Use apenas dados fictícios. O frontend ainda depende da API e do banco para uso compartilhado.
 
 As transições em CSS foram inspiradas em [Animated Content](https://www.reactbits.dev/animations/animated-content) e [Fade Content](https://www.reactbits.dev/animations/fade-content).
+## Login integrado
+
+### Com Neon
+
+Depois de vincular o projeto e rodar `neon deploy`, mantenha o `DATABASE_URL` gerado no arquivo local de ambiente. O backend carrega `.env` e `.env.local` ao iniciar, com prioridade para valores já exportados no terminal. O pool `pg` usa a URL de aplicação. Se `DATABASE_URL_UNPOOLED` estiver disponível, `npm.cmd run db:migrate` usa a conexão direta.
+
+Com a conexão configurada, rode `npm.cmd run db:migrate`, `npm.cmd run build` e `npm.cmd start`. O seed abaixo usa senhas públicas de demonstração e deve ser reservado a um banco de teste.
+
+### Com PostgreSQL local
+
+Use Node.js 24 e um PostgreSQL local. Para criar um banco de demonstração descartável com Docker, rode:
+
+```powershell
+docker run --rm -d --name sincro-login-postgres -e POSTGRES_PASSWORD=sincro-local -e POSTGRES_DB=sincro -p 127.0.0.1:55432:5432 postgres:17
+```
+
+No terminal da API, configure a conexão e prepare o banco:
+
+```powershell
+npm.cmd ci
+$env:DATABASE_URL = 'postgres://postgres:sincro-local@127.0.0.1:55432/sincro'
+npm.cmd run db:migrate
+npm.cmd run db:seed
+npm.cmd run test:auth
+npm.cmd run dev:api
+```
+
+Em outro terminal, rode `npm.cmd run dev` e abra `http://127.0.0.1:5173`. Use `aluno@sincro.test` ou `professor@sincro.test` com a senha fictícia `sincro-demo`.
+
+Para servir o build, execute `npm.cmd run build` e `npm.cmd start` com `DATABASE_URL`. O servidor redireciona `/` para `/Sincro/` e atende a API em `/api`. Em produção, defina `NODE_ENV=production` e `APP_ORIGIN` com a origem HTTPS pública, sem barra final. Reserve o seed e `VITE_SINCRO_DEMO=true` para ambientes de demonstração. O workflow do GitHub Pages publica a variante estática com contas fictícias no navegador.

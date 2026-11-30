@@ -1,0 +1,133 @@
+// Define a API na mesma origem do aplicativo e os limites da sessão.
+import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import { hashPassword, verifyPassword, sessionDigest } from "./password.js";
+import { registerClasses } from "./classes.js";
+
+const cookieName = "sincro_session";
+const invalidHash = await hashPassword(randomBytes(32).toString("hex"));
+
+// Extrai apenas tokens no formato gerado pelo servidor.
+function sessionToken(request) {
+  return request.headers.cookie?.match(/(?:^|;\s*)sincro_session=([a-f0-9]{64})(?=;|$)/)?.[1];
+}
+
+// Consulta o usuário e a validade da sessão usados pelas rotas protegidas.
+async function findSession(pool, token) {
+  const { rows: [session] } = await pool.query(
+    `SELECT u.id, u.email, u.name, u.role, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1 AND s.expires_at > now()`, [sessionDigest(token)],
+  );
+  return session;
+}
+
+// Monta uma instância da API com o pool injetado para execução e testes.
+export function createApp(pool) {
+  const app = express();
+  const production = process.env.NODE_ENV === "production";
+  const origin = process.env.APP_ORIGIN;
+  if (production && !origin) throw new Error("Configure APP_ORIGIN em produção.");
+  const cookie = { httpOnly: true, secure: production, sameSite: "lax", path: "/api" };
+  const legacyCookie = { ...cookie, path: "/api/auth" };
+  let attempts = new Map();
+  let resetAt = 0;
+
+  app.disable("x-powered-by");
+  app.use(["/api/auth", "/api/classes"], (request, response, next) => {
+    response.set("Cache-Control", "no-store");
+    const expected = origin || `http://${request.get("host")}`;
+    if (request.method === "POST" && request.get("origin") !== expected) {
+      return response.status(403).json({ code: "INVALID_ORIGIN" });
+    }
+    next();
+  });
+  app.use("/api", express.json({ limit: "4kb" }));
+
+  app.get("/api/health", async (_request, response) => {
+    try {
+      await pool.query("SELECT 1");
+      response.json({ status: "ok" });
+    } catch {
+      response.status(503).json({ status: "unavailable" });
+    }
+  });
+
+  app.post("/api/auth/login", async (request, response) => {
+    const now = Date.now();
+    if (now >= resetAt) {
+      attempts = new Map();
+      resetAt = now + 60_000;
+    }
+    // Em produção, o limite por IP usa a conexão direta e independe de cabeçalhos do cliente.
+    const count = attempts.get(request.ip) ?? 0;
+    if (count >= 10 || (!attempts.has(request.ip) && attempts.size >= 10000)) {
+      return response.set("Retry-After", String(Math.ceil((resetAt - now) / 1000)))
+        .status(429).json({ code: "RATE_LIMITED" });
+    }
+    attempts.set(request.ip, count + 1);
+
+    const { email, password } = request.body ?? {};
+    const normalized = typeof email === "string" ? email.trim().toLowerCase() : "";
+    if (normalized.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ||
+        typeof password !== "string" || !password || password.length > 256) {
+      return response.status(400).json({ code: "INVALID_INPUT" });
+    }
+    const { rows: [account] } = await pool.query(
+      "SELECT id, email, name, role, password_hash FROM users WHERE email = $1", [normalized],
+    );
+    const valid = await verifyPassword(password, account?.password_hash ?? invalidHash);
+    if (!account || !valid) return response.status(401).json({ code: "INVALID_CREDENTIALS" });
+
+    const token = randomBytes(32).toString("hex");
+    const previous = sessionToken(request);
+    const { rows: [{ expires_at: expiresAt }] } = await pool.query(
+      `WITH revoked AS (DELETE FROM sessions WHERE token_hash = $3 OR expires_at <= now())
+       INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '8 hours')
+       RETURNING expires_at`,
+      [sessionDigest(token), account.id, previous ? sessionDigest(previous) : null],
+    );
+    const { id, name, role } = account;
+    if (previous) response.clearCookie(cookieName, legacyCookie);
+    response.cookie(cookieName, token, cookie).json({ user: { id, email: account.email, name, role }, expiresAt });
+  });
+
+  app.get("/api/auth/session", async (request, response) => {
+    const token = sessionToken(request);
+    if (!token) return response.status(401).json({ code: "NO_SESSION" });
+    const session = await findSession(pool, token);
+    if (!session) {
+      return response.clearCookie(cookieName, legacyCookie).clearCookie(cookieName, cookie).status(401).json({ code: "SESSION_EXPIRED" });
+    }
+    const { expires_at: expiresAt, ...user } = session;
+    response.clearCookie(cookieName, legacyCookie).cookie(cookieName, token, cookie).json({ user, expiresAt });
+  });
+
+  app.post("/api/auth/logout", async (request, response) => {
+    const token = sessionToken(request);
+    if (token) await pool.query("DELETE FROM sessions WHERE token_hash = $1", [sessionDigest(token)]);
+    response.clearCookie(cookieName, legacyCookie).clearCookie(cookieName, cookie).sendStatus(204);
+  });
+
+  app.use("/api/classes", async (request, response, next) => {
+    const token = sessionToken(request);
+    const session = token && await findSession(pool, token);
+    if (!session) return response.status(401).json({ code: token ? "SESSION_EXPIRED" : "NO_SESSION" });
+    response.locals.user = session;
+    next();
+  });
+  registerClasses(app, pool);
+
+  app.use("/api", (_request, response) => response.status(404).json({ code: "NOT_FOUND" }));
+  const build = fileURLToPath(new URL("../dist/", import.meta.url));
+  app.use("/Sincro", express.static(build));
+  app.get("/Sincro/{*path}", (_request, response) => response.sendFile("index.html", { root: build }));
+  app.get("/", (_request, response) => response.redirect("/Sincro/"));
+
+  app.use((error, _request, response, _next) => {
+    if (response.headersSent) return _next(error);
+    const status = error.status === 400 || error.status === 413 ? error.status : 500;
+    response.status(status).json({ code: status === 500 ? "UNAVAILABLE" : "INVALID_INPUT" });
+  });
+  return app;
+}
