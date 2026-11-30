@@ -42,7 +42,7 @@ export function createApp(pool) {
     }
     next();
   });
-  app.use("/api", express.json({ limit: "4kb" }));
+  app.use("/api", express.json({ limit: "32kb" }));
 
   app.get("/api/health", async (_request, response) => {
     try {

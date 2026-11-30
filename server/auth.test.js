@@ -69,13 +69,32 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   const created = await classes(1, "", { name: "Turma de integração" });
   assert.equal(created.status, 201);
   const group = (await created.json()).class;
+  const activity = {
+    id: randomUUID(),
+    title: "Atividade de integração",
+    instructions: "Leia e responda.",
+    date: "2027-02-28",
+    time: "23:30",
+  };
+  const publish = (profile, body) => classes(profile, "/" + group.id + "/activities", body);
+  assert.equal((await publish(0, activity)).status, 403);
+  assert.equal((await publish(2, activity)).status, 404);
+  assert.equal((await publish(1, { ...activity, date: "2027-02-29" })).status, 400);
+  const publication = await publish(1, activity);
+  assert.equal(publication.status, 201);
+  assert.equal((await publication.json()).activity.deadline, "2027-03-01T02:30:00.000Z");
+  assert.equal((await publish(1, activity)).status, 201);
   assert.deepEqual((await (await classes(2)).json()).classes, []);
-  assert.deepEqual((await (await classes(0)).json()).classes, []);
+  const beforeEnrollment = await (await classes(0)).json();
+  assert.deepEqual(beforeEnrollment.classes, []);
+  assert.deepEqual(beforeEnrollment.activities, []);
   assert.equal((await classes(1, "/join", { code: group.code })).status, 403);
   assert.equal((await classes(0, "/join", { code: "0000000000000000" })).status, 404);
   const enrollment = await Promise.all([classes(0, "/join", { code: group.code.toLowerCase() }), classes(0, "/join", { code: group.code })]);
   assert.deepEqual(enrollment.map((result) => result.status).sort(), [201, 409]);
-  const [studentClass] = (await (await classes(0)).json()).classes;
+  const enrolledCatalog = await (await classes(0)).json();
+  const [studentClass] = enrolledCatalog.classes;
+  assert.deepEqual(enrolledCatalog.activities.map((item) => item.id), [activity.id]);
   assert.equal(studentClass.id, group.id);
   assert.equal(studentClass.code, undefined);
   assert.equal(studentClass.members, undefined);

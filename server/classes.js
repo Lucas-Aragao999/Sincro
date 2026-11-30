@@ -1,6 +1,8 @@
 // Define a listagem, a criação e a matrícula com escopo por perfil.
 import { randomBytes } from "node:crypto";
 
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+
 // Registra as operações que exigem uma sessão consultada pelo servidor.
 export function registerClasses(app, pool) {
   app.get("/api/classes", async (_request, response) => {
@@ -16,7 +18,12 @@ export function registerClasses(app, pool) {
          JOIN classes c ON c.id = m.class_id JOIN users u ON u.id = c.owner_id
          WHERE m.student_id = $1 ORDER BY c.name, c.id`, [id],
       );
-    response.json({ classes: rows });
+    const { rows: activities } = await pool.query(
+      `SELECT id, class_id AS "classId", title, instructions, deadline
+       FROM activities WHERE class_id = ANY($1::uuid[]) ORDER BY deadline, id`,
+      [rows.map((item) => item.id)],
+    );
+    response.json({ classes: rows, activities });
   });
 
   app.post("/api/classes", async (request, response) => {
@@ -48,5 +55,35 @@ export function registerClasses(app, pool) {
     if (!group) return response.status(404).json({ code: "INVALID_CODE" });
     const { joined, ...classInfo } = group;
     response.status(joined ? 201 : 409).json({ class: classInfo });
+  });
+
+  app.post("/api/classes/:classId/activities", async (request, response) => {
+    const user = response.locals.user;
+    if (user.role !== "professor") return response.status(403).json({ code: "FORBIDDEN" });
+    const { classId } = request.params;
+    if (!uuid.test(classId)) return response.status(404).json({ code: "NOT_FOUND" });
+    const { id, title, instructions, date, time } = request.body ?? {};
+    const parsedDate = new Date(typeof date === "string" ? `${date}T00:00:00Z` : NaN);
+    if (typeof id !== "string" || !uuid.test(id) ||
+        typeof title !== "string" || !title.trim() || title.trim().length > 120 ||
+        typeof instructions !== "string" || !instructions.trim() || instructions.trim().length > 5000 ||
+        typeof date !== "string" || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !Number.isFinite(parsedDate.getTime()) || !parsedDate.toISOString().startsWith(date + "T") ||
+        typeof time !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+      return response.status(400).json({ code: "INVALID_INPUT" });
+    }
+
+    const { rows: [activity] } = await pool.query(
+      `INSERT INTO activities (id, class_id, title, instructions, deadline)
+       SELECT $1, c.id, $4, $5, $6::timestamp AT TIME ZONE 'America/Sao_Paulo'
+       FROM classes c WHERE c.id = $2 AND c.owner_id = $3
+       ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id
+       WHERE activities.class_id = EXCLUDED.class_id AND activities.title = EXCLUDED.title
+         AND activities.instructions = EXCLUDED.instructions AND activities.deadline = EXCLUDED.deadline
+       RETURNING id, class_id AS "classId", title, instructions, deadline`,
+      [id, classId, user.id, title.trim(), instructions.trim(), `${date}T${time}`],
+    );
+    if (!activity) return response.status(404).json({ code: "NOT_FOUND" });
+    response.status(201).json({ activity });
   });
 }
