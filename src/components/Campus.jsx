@@ -11,7 +11,7 @@ import calendar from "../../DEV/docs/initialDocs/Sincro/Icône/calendar.png";
 import file from "../../DEV/docs/initialDocs/Sincro/Icône/file.png";
 import book from "../../DEV/docs/initialDocs/Sincro/Icône/book.png";
 import people from "../../DEV/docs/initialDocs/Sincro/Icône/people.png";
-import search from "../../DEV/docs/initialDocs/Sincro/Icône/search.png";
+import searchIcon from "../../DEV/docs/initialDocs/Sincro/Icône/search.png";
 import grid from "../../DEV/docs/initialDocs/Sincro/Icône/grid.png";
 import profileIcon from "../../DEV/docs/initialDocs/Sincro/Icône/user.png";
 import settingsIcon from "../../DEV/docs/initialDocs/Sincro/Icône/settings.png";
@@ -52,7 +52,7 @@ function status(activity, email) {
 function Message({ title, to = "/home", code = 403 }) {
   const missing = code === 404;
   return <section className="sc-card sc-account sc-route-message">
-    <img src={missing ? search : shield} alt="" width="24" height="24" />
+    <img src={missing ? searchIcon : shield} alt="" width="24" height="24" />
     <p>{code}</p>
     <h1>{title}</h1>
     <p>{missing ? "Confira o endereço ou volte para suas turmas." : "Este conteúdo não está disponível para sua conta."}</p>
@@ -236,7 +236,10 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
   const submitting = useRef(false);
   const navigate = useNavigate();
   const pending = activities.filter((item) => status(item, email) !== "Entregue");
-  const upcoming = teacher ? [] : pending.filter((item) => status(item, email) === "Pendente")
+  const [dashboardDate, setDashboardDate] = useState("");
+  const upcoming = (dashboardDate || teacher ? activities : pending).filter((item) => dashboardDate
+    ? calendarDay.format(new Date(item.deadline)) === dashboardDate
+    : status(item, email) === "Pendente")
     .sort((first, second) => Date.parse(first.deadline) - Date.parse(second.deadline)).slice(0, 3);
   const visibleClasses = classes?.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
   const action = teacher ? "Criar turma" : "Entrar em turma";
@@ -314,7 +317,7 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
 
   return <>
     <div className="sc-heading sc-class-heading">
-      <div><p className="sc-eyebrow">{teacher ? "Espaço do professor" : "Seu aprendizado, conectado"}</p><h1>{teacher ? "Painel do professor" : "Olá, " + user.name.split(" ")[0]}</h1><p>{teacher ? "Organize suas turmas e acompanhe as matrículas." : "Bom te ver por aqui. Vamos dar o próximo passo?"}</p></div>
+      <div><p className="sc-eyebrow">{teacher ? "Painel do professor" : "Minhas turmas"}</p><h1>Olá, {user.name.split(" ")[0]}</h1><p>{teacher ? "Organize suas turmas e acompanhe as entregas." : "Acompanhe suas turmas e os próximos prazos."}</p></div>
       <button onClick={openForm} disabled={!classes}>{action}</button>
     </div>
     <dialog ref={dialog} className="sc-class-dialog" aria-labelledby="sc-class-dialog-title" onCancel={(event) => { if (busy) event.preventDefault(); }}>
@@ -333,8 +336,10 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
     {classes && <div className="sc-stats sc-fade-content">{(teacher
       ? [[classes.length, "Turmas"], [activities.length, "Atividades publicadas"], [activities.reduce((total, item) => total + Object.keys(item.deliveries ?? {}).length, 0), "Entregas recebidas"]]
       : [[classes.length, "Turmas"], [pending.length, "Atividades para entregar"], [activities.length - pending.length, "Atividades entregues"]]
-    ).map(([value, label]) => <div className="sc-card sc-class-stat" key={label}><img src={book} alt="" /><div><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div></div>)}</div>}
-    <div className="sc-heading sc-class-search"><h2>Minhas turmas</h2><input aria-label="Buscar turma" placeholder="Buscar turma…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
+    ).map(([value, label], index) => <div className="sc-card sc-class-stat" key={label}><img src={[book, calendar, check][index]} alt="" /><div><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div></div>)}</div>}
+    <div className="sc-dashboard-layout">
+    <section aria-labelledby="sc-classes-title">
+    <div className="sc-heading sc-class-search"><h2 id="sc-classes-title">Minhas turmas</h2><label className="sc-search-field"><img src={searchIcon} alt="" /><input aria-label="Buscar turma" placeholder="Buscar turma…" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
     {loadError ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
       : !classes ? <div role="status"><p>Carregando turmas…</p><div className="sc-grid" aria-hidden="true">
         {[1, 2, 3].map((slot) => <div key={slot} className="sc-card sc-class-placeholder"><span /><span /></div>)}
@@ -342,18 +347,24 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
       : classes.length === 0 ? <div className="sc-card"><h3>{teacher ? "Crie sua primeira turma" : "Sua primeira turma começa aqui"}</h3><p>{teacher ? "Crie uma turma para receber alunos." : "Peça o código da turma ao seu professor."}</p><button onClick={openForm}>{action}</button></div>
       : visibleClasses.length === 0 ? <p>Nenhuma turma encontrada.</p>
       : <div className="sc-grid">
-        {visibleClasses.map((item) => <Link className="sc-card sc-class" key={item.id} to={"/turma/" + item.id}><div className="sc-cover"><img src={book} alt="" /></div><h3>{item.name}</h3><p>{teacher ? item.members.length + " aluno(s)" : item.teacherName || "Rafael Almeida"}</p><small>{activities.filter((activity) => activity.classId === item.id).length} atividade(s)</small></Link>)}
+        {visibleClasses.map((item) => <Link className="sc-card sc-class" key={item.id} to={"/turma/" + item.id}><div className="sc-cover"><img src={book} alt="" /></div><h3>{item.name}</h3><p>{teacher ? item.members.length + " aluno(s)" : item.teacherName || "Rafael Almeida"}</p><div className="sc-class-meta"><small>{activities.filter((activity) => activity.classId === item.id).length} atividade(s)</small><span aria-hidden="true">›</span></div></Link>)}
       </div>}
-    {upcoming.length > 0 && <section aria-labelledby="sc-upcoming-title">
-      <div className="sc-heading"><h2 id="sc-upcoming-title">Próximos prazos</h2><Link to="/agenda">Ver agenda</Link></div>
-      <ActivityList activities={upcoming} email={email} classes={classes} />
-    </section>}
+    </section>
+    {classes?.length > 0 && <aside className="sc-dashboard-rail">
+      <DeadlineCalendar activities={activities} date={dashboardDate} onSelect={setDashboardDate} />
+      <section className="sc-card sc-upcoming" aria-labelledby="sc-upcoming-title">
+        <div className="sc-heading"><h2 id="sc-upcoming-title">{dashboardDate ? "Prazos do dia" : "Próximos prazos"}</h2>
+          {dashboardDate ? <button type="button" className="sc-quiet" onClick={() => setDashboardDate("")}>Limpar</button> : !teacher && <Link to="/agenda">Ver agenda</Link>}</div>
+        {upcoming.length ? <ActivityList activities={upcoming} email={!teacher && email} classes={classes} /> : <p>Nenhum prazo neste período.</p>}
+      </section>
+    </aside>}
+    </div>
   </>;
 }
 
 // Exibe prazos e estados em links reutilizados por turma e agenda.
 function ActivityList({ activities, email, classes }) {
-  return <div className="sc-list">{activities.map((item) => <Link className="sc-card sc-row" key={item.id} to={`/atividade/${item.classId}/${item.id}`}><div><strong>{item.title}</strong><small>{classes?.find((group) => group.id === item.classId)?.name}</small><small>{formatDate(item.deadline)}</small></div>{email && <span className="sc-status" data-status={status(item, email)}>{status(item, email)}</span>}</Link>)}</div>;
+  return <div className="sc-list">{activities.map((item) => <Link className="sc-card sc-activity-row" key={item.id} to={`/atividade/${item.classId}/${item.id}`}><span className="sc-activity-icon"><img src={file} alt="" /></span><div><strong>{item.title}</strong><small>{[classes?.find((group) => group.id === item.classId)?.name, formatDate(item.deadline)].filter(Boolean).join(" · ")}</small></div>{email && <span className="sc-status" data-status={status(item, email)}>{status(item, email)}</span>}<span className="sc-row-chevron" aria-hidden="true">›</span></Link>)}</div>;
 }
 
 // Apresenta o detalhe autorizado e o código de ingresso do professor.
@@ -382,9 +393,14 @@ function ClassPage({ classes, teacher, activities, email }) {
     }
   }
 
-  return <><Link to={teacher ? "/painel-professor" : "/home"}>← Minhas turmas</Link><div className="sc-heading"><h1 ref={heading} tabIndex={-1}>{group.name}</h1>{teacher && <Link className="sc-button" to={"/create-activity?turma=" + classId}>Nova atividade</Link>}</div>
-    {!teacher && group.teacherName && <p>Professor: {group.teacherName}</p>}
-    {teacher && <div className="sc-card sc-row"><span>Código de ingresso <strong>{group.code}</strong></span><button className="sc-quiet" onClick={copy}>Copiar</button><span role="status">{notice}</span></div>}
+  return <div className="sc-class-detail"><nav aria-label="Trilha da turma"><Link to={teacher ? "/painel-professor" : "/home"}>← Minhas turmas</Link></nav>
+    <div className="sc-heading sc-page-heading"><div><h1 ref={heading} tabIndex={-1}>{group.name}</h1>
+      {!teacher && group.teacherName && <p>Professor: {group.teacherName}</p>}</div>
+      {teacher && <Link className="sc-button" to={"/create-activity?turma=" + classId}>Nova atividade</Link>}</div>
+    {teacher && <section className="sc-card sc-class-code">
+      <div className="sc-row"><div><h2>Código de ingresso</h2><strong>{group.code}</strong></div><button className="sc-quiet" onClick={copy}>Copiar código</button></div>
+      <p>Compartilhe este código para convidar alunos.</p>{notice && <p role="status">{notice}</p>}
+    </section>}
     {teacher && <dialog ref={confirmation} className="sc-class-dialog" aria-labelledby="sc-created-title" onClose={() => heading.current?.focus()}>
       <h2 id="sc-created-title">Turma criada</h2>
       <p>Compartilhe o código de ingresso com seus alunos.</p>
@@ -395,7 +411,9 @@ function ClassPage({ classes, teacher, activities, email }) {
         <button type="button" className="sc-quiet" onClick={() => confirmation.current.close()}>Fechar</button>
       </div>
     </dialog>}
-    <h2>Atividades</h2>{items.length ? <ActivityList activities={items} email={!teacher && email} /> : <p className="sc-card">Esta turma ainda não tem atividades.</p>}</>;
+    <section className="sc-card sc-class-activities">
+      <h2>Atividades</h2>{items.length ? <ActivityList activities={items} email={!teacher && email} /> : <p>Esta turma ainda não tem atividades.</p>}
+    </section></div>;
 }
 
 // Publica uma atividade na turma selecionada com prazo no horário de São Paulo.
@@ -604,33 +622,25 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery })
 }
 
 // Organiza os prazos por dia sem depender do fuso do dispositivo.
-function AgendaView({ activities, classes, email }) {
-  const [date, setDate] = useState("");
-  const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
-  const [month, setMonth] = useState(() => day.format(new Date()).slice(0, 7));
+const calendarDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
+
+// Compartilha a seleção de datas do painel e da agenda.
+function DeadlineCalendar({ activities, date, onSelect }) {
+  const [month, setMonth] = useState(() => calendarDay.format(new Date()).slice(0, 7));
   const [year, monthNumber] = month.split("-").map(Number);
   const first = new Date(Date.UTC(year, monthNumber - 1, 1));
   const length = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
   const offset = (first.getUTCDay() + 6) % 7;
   const monthName = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
-  const markers = new Set(activities.map((item) => day.format(new Date(item.deadline))));
+  const markers = new Set(activities.map((item) => calendarDay.format(new Date(item.deadline))));
 
   // Troca o mês exibido sem alterar o prazo selecionado.
   function shiftMonth(delta) {
     setMonth(new Date(Date.UTC(year, monthNumber - 1 + delta, 1)).toISOString().slice(0, 7));
   }
 
-  const ordered = [...activities].sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
-  const listed = date ? ordered.filter((item) => day.format(new Date(item.deadline)) === date) : ordered;
-  const days = [...new Set(listed.map((item) => day.format(new Date(item.deadline))))];
-  return <><div className="sc-heading"><div><h1>Minha agenda</h1><p>Acompanhe os prazos e as entregas das suas turmas.</p></div></div>
-    <div className="sc-agenda">
-    <div>
-      {date && <button className="sc-quiet" onClick={() => setDate("")}>Ver todos os prazos</button>}
-      {days.length ? days.map((key) => <section key={key}><h2>{key.split("-").reverse().join("/")}</h2><ActivityList email={email} classes={classes} activities={listed.filter((item) => day.format(new Date(item.deadline)) === key)} /></section>) : <p className="sc-card">{date ? "Nenhum prazo neste dia." : "Nenhum prazo nas suas turmas."}</p>}
-    </div>
-    <section className="sc-card sc-calendar" aria-label="Calendário de prazos">
-      <h2>Calendário de prazos</h2>
+  return <section className="sc-card sc-calendar" aria-label="Calendário de prazos">
+      <h2>Calendário</h2>
       <div className="sc-row"><button type="button" className="sc-quiet" aria-label="Mês anterior" onClick={() => shiftMonth(-1)}>‹</button><strong aria-live="polite">{monthName}</strong><button type="button" className="sc-quiet" aria-label="Próximo mês" onClick={() => shiftMonth(1)}>›</button></div>
       <div className="sc-days">
         {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((label) => <small key={label}>{label}</small>)}
@@ -638,15 +648,48 @@ function AgendaView({ activities, classes, email }) {
         {Array.from({ length }, (_, index) => {
           const number = index + 1;
           const key = month + "-" + String(number).padStart(2, "0");
-          return <button type="button" key={key} aria-label={number + " de " + monthName + (markers.has(key) ? ", com prazo" : "")} aria-pressed={date === key} onClick={() => setDate(key)}>{number}{markers.has(key) && <span aria-hidden="true"> •</span>}</button>;
+          return <button type="button" key={key} aria-label={number + " de " + monthName + (markers.has(key) ? ", com prazo" : "")} aria-pressed={date === key} onClick={() => onSelect(key)}>{number}{markers.has(key) && <span className="sc-calendar-marker" aria-hidden="true" />}</button>;
         })}
       </div>
-    </section>
-    </div></>;
+    </section>;
+}
+
+// Organiza as entregas por dia no horário de São Paulo.
+function AgendaView({ activities, classes, email }) {
+  const [date, setDate] = useState("");
+  const ordered = [...activities].sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
+  const listed = date ? ordered.filter((item) => calendarDay.format(new Date(item.deadline)) === date) : ordered;
+  const days = [...new Set(listed.map((item) => calendarDay.format(new Date(item.deadline))))];
+  return <>
+    <div className="sc-heading sc-page-heading"><div><h1>Minha agenda</h1><p>Acompanhe os prazos e as entregas das suas turmas.</p></div>
+      {date && <button className="sc-quiet" onClick={() => setDate("")}>Ver todos os prazos</button>}</div>
+    <div className="sc-agenda">
+      <div>{days.length ? days.map((key) => <section className="sc-card sc-agenda-day" key={key}>
+        <h2>{new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(key))}</h2>
+        <ActivityList email={email} classes={classes} activities={listed.filter((item) => calendarDay.format(new Date(item.deadline)) === key)} />
+      </section>) : <p className="sc-card">{date ? "Nenhum prazo neste dia." : "Nenhum prazo nas suas turmas."}</p>}</div>
+      <DeadlineCalendar activities={activities} date={date} onSelect={setDate} />
+    </div>
+  </>;
 }
 
 // Carrega o estado local e aplica os limites de navegação da demonstração.
 export default function Campus() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("sincro-theme") === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("sincro-theme", theme);
+    } catch {
+      // A preferência continua ativa enquanto a página estiver aberta.
+    }
+  }, [theme]);
   const [session, setSession] = useState(null);
   const [checking, setChecking] = useState(true);
   const [sessionError, setSessionError] = useState(false);
@@ -838,6 +881,10 @@ export default function Campus() {
           <div className="sc-heading"><h1>Configurações</h1></div>
           <section className="sc-card sc-account">
             <h2>Preferências e sessão</h2>
+            <div className="sc-theme-setting">
+              <div><h3 id="sc-theme-label">Modo escuro</h3><p>Ajusta a aparência do Sincro neste navegador.</p></div>
+              <button type="button" role="switch" aria-labelledby="sc-theme-label" aria-checked={theme === "dark"} className="sc-theme-switch" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><span /></button>
+            </div>
             <dl><dt>Idioma</dt><dd>Português (Brasil)</dd><dt>Fuso horário</dt><dd>São Paulo</dd></dl>
             <h3>Sessão</h3>
             <p>{email}</p>

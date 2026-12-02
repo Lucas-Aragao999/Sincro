@@ -1,7 +1,7 @@
 ﻿/* Identidade visual e layout responsivo das telas do Sincro. */
 :root{color-scheme:light}
 body{margin:0;background:#f4f5fb;color:#170a38}
-.sc-app,.sc-login,.sc-landing{--ink:#160539;--muted:#686981;--accent:#4c4787;--wash:#dadffc;--line:#dfe2f0;--paper:#fff;font-family:system-ui,sans-serif;color:var(--ink)}
+.sc-app,.sc-login,.sc-landing{color:var(--ink)}
 .sc-app *, .sc-login *, .sc-landing *{box-sizing:border-box}
 .sc-app a,.sc-login a,.sc-landing a{color:inherit;text-decoration:none}
 .sc-app small,.sc-login small,.sc-landing small{color:var(--muted)}
@@ -101,7 +101,7 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-route-message h1{margin:8px 0}
 .sc-route-message img{margin-inline:auto}
 .sc-notice{border-left:3px solid var(--accent);padding:10px 14px;background:white}
-.sc-landing,.sc-login{--ink:#110336;--muted:#697087;background:#f4f5fb;min-height:100dvh;font-size:14px;line-height:1.5}
+.sc-landing,.sc-login{min-height:100dvh}
 .sc-brand{display:block;width:144px;height:auto}
 .sc-landing .sc-public-header,.sc-login .sc-public-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 max(24px,calc((100% - 1280px)/2));min-height:104px;background:#fff;border-bottom:1px solid var(--line)}
 .sc-public-header div{display:flex;align-items:center;gap:14px;color:var(--muted)}
@@ -215,4 +215,172 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-calendar{max-width:440px}
 .sc-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;margin-top:13px}
 .sc-days button{padding:6px 0;min-height:40px;background:#f0f1fa;color:var(--ink)!important}
-.sc-days button[aria-pressed="true"]{background:var(--ink);color:white!important}
+.sc-days button[aria-pressed="true"]{background:var(--action);color:var(--action-text)!important}
+
+/* A paleta da identidade é compartilhada entre entrada, portal e diálogos. */
+:root {
+  --ink:#171334;
+  --muted:#606681;
+  --accent:#494a87;
+  --canvas:#f4f5fb;
+  --paper:#fff;
+  --soft:#f0f1fa;
+  --wash:#dfe3fc;
+  --line:#e0e3f0;
+  --input-line:#c9cde0;
+  --action:#17064a;
+  --action-text:#fff;
+  --focus:#6554b3;
+  --pending:#fff3d7;
+  --pending-ink:#72520d;
+  --late:#fbe9ee;
+  --late-ink:#932744;
+  --done:#e3f2ea;
+  --done-ink:#246044;
+}
+
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --ink:#f0effb;
+  --muted:#b1b5cf;
+  --accent:#c4c3ff;
+  --canvas:#121426;
+  --paper:#1b1e33;
+  --soft:#242843;
+  --wash:#323858;
+  --line:#343955;
+  --input-line:#525977;
+  --action:#c5c0ff;
+  --action-text:#1c1740;
+  --focus:#c0afff;
+  --pending:#44371f;
+  --pending-ink:#ffdf92;
+  --late:#472338;
+  --late-ink:#ffb1cb;
+  --done:#1e4038;
+  --done-ink:#9fe4c3;
+}
+
+body,.sc-app,.sc-landing,.sc-login {
+  background:var(--canvas);
+  color:var(--ink);
+}
+.sc-app,.sc-login,.sc-landing {
+  font-family:Inter,"Segoe UI",system-ui,sans-serif;
+  font-size:14px;
+  line-height:1.5;
+}
+.sc-app :is(h1,h2,h3),.sc-login :is(h1,h2,h3),.sc-landing :is(h1,h2,h3) {color:var(--ink)}
+.sc-app h1,.sc-login h1,.sc-landing h1 {letter-spacing:-.035em;line-height:1.15}
+.sc-app h1 {font-size:clamp(26px,3vw,36px)}
+.sc-app h2 {font-size:18px;letter-spacing:-.016em;line-height:1.25}
+.sc-app h3 {font-size:16px;line-height:1.3}
+.sc-app button,.sc-login button,.sc-button {
+  background:var(--action);
+  color:var(--action-text)!important;
+  font-weight:650;
+}
+.sc-app .sc-quiet,.sc-login .sc-quiet,.sc-login .sc-secondary,.sc-landing .sc-secondary {
+  background:var(--soft);
+  color:var(--ink)!important;
+}
+.sc-login .sc-secondary,.sc-landing .sc-secondary {border-color:var(--input-line)}
+.sc-app :focus-visible,.sc-login :focus-visible,.sc-landing :focus-visible {outline-color:var(--focus)}
+.sc-sidebar,.sc-workspace>header,.sc-landing .sc-public-header,.sc-login .sc-public-header,
+.sc-public-profiles article,.sc-intro,.sc-class-dialog,.sc-notice {background:var(--paper)}
+.sc-sidebar {padding:25px 18px}
+.sc-sidebar nav {margin-top:29px}
+.sc-sidebar nav a {font-size:13px;font-weight:600}
+.sc-sidebar nav a:hover {background:var(--soft);color:var(--ink)}
+.sc-workspace>header {min-height:64px}
+.sc-workspace-section {color:var(--muted);font-size:13px}
+.sc-workspace main {padding-top:34px}
+.sc-class-heading {margin-bottom:22px}
+.sc-class-heading h1 {margin-top:8px}
+.sc-card {padding:20px;border-radius:12px}
+.sc-grid {gap:14px}
+.sc-grid .sc-card,.sc-stats .sc-card {margin-bottom:0}
+.sc-stats {margin-bottom:25px}
+.sc-stats small {display:block;line-height:1.25}
+.sc-stats strong {font-variant-numeric:tabular-nums;line-height:1.15;margin-bottom:4px}
+.sc-dashboard-layout,.sc-agenda {display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,285px);gap:22px;align-items:start}
+.sc-dashboard-layout>section {min-width:0}
+.sc-dashboard-rail {display:grid;gap:14px}
+.sc-dashboard-rail>.sc-card {margin:0}
+.sc-class-search {min-height:38px;margin-bottom:12px;flex-wrap:nowrap;align-items:center}
+.sc-class-search h2 {margin:0;white-space:nowrap}
+.sc-app .sc-search-field {display:flex;align-items:center;gap:7px;width:min(47%,185px);padding:0 9px;background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.sc-search-field img {width:14px;height:14px}
+.sc-app .sc-search-field input {border:0;background:transparent;padding:8px 0;font-size:12px}
+.sc-cover {display:flex;align-items:center;min-height:72px;margin:-20px -20px 16px;padding:13px 16px;border-radius:11px 11px 0 0}
+.sc-cover img {background:var(--paper)}
+.sc-class h3 {margin-bottom:5px}
+.sc-class p {font-size:13px}
+.sc-class-meta {display:flex;justify-content:space-between;align-items:center;margin-top:15px;padding-top:10px;border-top:1px solid var(--line)}
+.sc-class:hover,.sc-activity-row:hover {border-color:var(--accent)}
+.sc-activity-row {display:flex;align-items:center;gap:12px;margin:0 0 8px;padding:12px}
+.sc-activity-row>div {flex:1;min-width:0}
+.sc-activity-row small {display:block;margin-top:3px}
+.sc-activity-icon {display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:8px;background:var(--soft)}
+.sc-activity-icon img {width:17px;height:17px}
+.sc-row-chevron {color:var(--muted);font-size:21px}
+.sc-upcoming .sc-heading {align-items:center;gap:8px}
+.sc-upcoming .sc-heading h2 {margin:0}
+.sc-upcoming .sc-heading a {font-size:12px;color:var(--accent);white-space:nowrap}
+.sc-upcoming .sc-activity-icon,.sc-upcoming .sc-row-chevron,.sc-upcoming .sc-status {display:none}
+.sc-upcoming .sc-activity-row,.sc-agenda-day .sc-activity-row {border-radius:0;border-width:1px 0 0;margin:0;padding-inline:0}
+.sc-agenda-day h2 {text-transform:capitalize}
+.sc-calendar {width:100%;max-width:none}
+.sc-calendar .sc-row {flex-wrap:nowrap}
+.sc-calendar .sc-row button {padding:5px 9px}
+.sc-app .sc-days button {position:relative;background:transparent;color:var(--ink)!important;font-size:12px;min-height:32px}
+.sc-app .sc-days button:hover {background:var(--soft)}
+.sc-app .sc-days button[aria-pressed="true"] {background:var(--action);color:var(--action-text)!important}
+.sc-calendar-marker {position:absolute;bottom:3px;left:calc(50% - 1.5px);width:3px;height:3px;background:currentColor;border-radius:50%}
+.sc-activity-header {margin:18px 0 22px}
+.sc-activity nav,.sc-class-detail nav,.sc-activity-header p,.sc-page-heading p {color:var(--muted)}
+.sc-class-detail nav {margin-bottom:18px}
+.sc-class-code .sc-row {margin-bottom:8px}
+.sc-class-code strong {font-size:21px;letter-spacing:.08em;overflow-wrap:anywhere}
+.sc-class-code p {color:var(--muted);margin:0}
+.sc-class-activities .sc-activity-row {border-radius:0;border-width:1px 0 0;margin:0;padding-inline:0}
+.sc-publish-tip,.sc-delivery-body,.sc-login-demo,.sc-member-avatar {background:var(--soft);color:var(--ink)}
+.sc-app input,.sc-app select,.sc-app textarea,.sc-login input {background:var(--paper);border-color:var(--input-line)}
+.sc-app input[readonly] {background:var(--soft)}
+.sc-status {font-weight:650;background:var(--pending);color:var(--pending-ink);white-space:nowrap}
+.sc-status[data-status="Atrasada"],.sc-activity-deadline .sc-activity-late {background:var(--late);color:var(--late-ink)}
+.sc-status[data-status="Entregue"] {background:var(--done);color:var(--done-ink)}
+.sc-app [role="alert"],.sc-login [role="alert"] {color:var(--late-ink)}
+.sc-publish-layout .sc-publish-error,.sc-login-main .sc-login-error {background:var(--late);color:var(--late-ink);border-color:var(--line)}
+.sc-app [aria-invalid="true"],.sc-login input[aria-invalid="true"] {border-color:var(--late-ink)}
+.sc-account dl {display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px 0;border-block:1px solid var(--line)}
+.sc-account dd {margin:0;color:var(--muted)}
+.sc-theme-setting {display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}
+.sc-theme-setting p {color:var(--muted);margin:0}
+.sc-app .sc-theme-switch {display:flex;align-items:center;flex:0 0 48px;height:28px;padding:3px;border-radius:99px;background:var(--input-line)}
+.sc-theme-switch span {width:22px;height:22px;border-radius:50%;background:var(--paper);border:1px solid var(--line)}
+.sc-app .sc-theme-switch[aria-checked="true"] {justify-content:flex-end;background:var(--action)}
+.sc-hero h1 {line-height:1.1}
+.sc-hero-panel>div {background:var(--paper);border-color:var(--line)}
+.sc-login {background:var(--paper)}
+:root[data-theme="dark"] .sc-hero-panel {background:radial-gradient(ellipse at 18% 22%,#56578a,var(--wash) 70%)}
+:root[data-theme="dark"] :is(.sc-brand,.sc-workspace-brand img,.sc-sidebar nav img,.sc-search-field img,.sc-class-stat img,.sc-cover img,.sc-activity-icon img,.sc-password-icon img) {filter:brightness(0) invert(.88)}
+:root[data-theme="dark"] :is(.sc-class-stat img,.sc-cover img) {filter:none;background:#c3c4f5}
+
+@media(max-width:900px) {
+  .sc-dashboard-layout,.sc-agenda {grid-template-columns:minmax(0,1fr)}
+  .sc-dashboard-rail {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+}
+@media(max-width:700px) {
+  .sc-sidebar {padding:5px 6px max(5px,env(safe-area-inset-bottom))}
+  .sc-sidebar nav {margin-top:0}
+  .sc-sidebar nav a {font-size:11px}
+  .sc-workspace main {padding-top:22px}
+  .sc-dashboard-rail {grid-template-columns:minmax(0,1fr)}
+  .sc-card {padding:16px}
+  .sc-cover {margin:-16px -16px 14px}
+  .sc-activity-row {flex-wrap:wrap}
+  .sc-activity-row .sc-status {margin-left:46px}
+  .sc-activity-row .sc-row-chevron {margin-left:auto}
+  .sc-login {background:var(--canvas)}
+}
