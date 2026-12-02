@@ -368,6 +368,34 @@ function ActivityList({ activities, email, classes }) {
   return <div className="sc-list">{activities.map((item) => <Link className="sc-card sc-activity-row" key={item.id} to={`/atividade/${item.classId}/${item.id}`}><span className="sc-activity-icon"><img src={file} alt="" /></span><div><strong>{item.title}</strong><small>{[classes?.find((group) => group.id === item.classId)?.name, formatDate(item.deadline)].filter(Boolean).join(" · ")}</small></div>{email && <span className="sc-status" data-status={status(item, email)}>{status(item, email)}</span>}<span className="sc-row-chevron" aria-hidden="true">›</span></Link>)}</div>;
 }
 
+// Reúne as publicações das turmas autorizadas e permite filtrá-las por turma.
+function TeacherActivities({ activities, classes }) {
+  const [classId, setClassId] = useState("");
+  const visible = classId ? activities.filter((item) => item.classId === classId) : activities;
+  return <>
+    <div className="sc-heading sc-page-heading"><div><h1>Atividades</h1><p>Acompanhe as publicações e entregas das suas turmas.</p></div>
+      <Link className="sc-button" to={classes.length ? "/create-activity" : "/painel-professor"}>{classes.length ? "Nova atividade" : "Ir para minhas turmas"}</Link>
+    </div>
+    <section className="sc-card sc-class-activities">
+      {classes.length > 0 && <label className="sc-activity-filter"><span id="sc-teacher-activity-class-label">Turma</span><select aria-labelledby="sc-teacher-activity-class-label" value={classId} onChange={(event) => setClassId(event.target.value)}>
+        <option value="">Todas as turmas</option>
+        {classes.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+      </select></label>}
+      {visible.length ? <ActivityList activities={visible} classes={classes} /> : <p>{classId ? "Esta turma ainda não tem atividades." : "Você ainda não publicou atividades."}</p>}
+    </section>
+  </>;
+}
+
+// Reutiliza o retorno de cópia no detalhe da turma e no acompanhamento.
+async function copyClassCode(code) {
+  try {
+    await navigator.clipboard.writeText(code);
+    return "Código copiado.";
+  } catch {
+    return "Selecione o código para copiar manualmente.";
+  }
+}
+
 // Apresenta o detalhe autorizado e o código de ingresso do professor.
 function ClassPage({ classes, teacher, activities, email }) {
   const { classId } = useParams();
@@ -386,12 +414,7 @@ function ClassPage({ classes, teacher, activities, email }) {
   const items = activities.filter((item) => item.classId === classId);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(group.code);
-      setNotice("Código copiado.");
-    } catch {
-      setNotice("Selecione o código para copiar manualmente.");
-    }
+    setNotice(await copyClassCode(group.code));
   }
 
   return <div className="sc-class-detail"><nav aria-label="Trilha da turma"><Link to={teacher ? "/painel-professor" : "/home"}>← Minhas turmas</Link></nav>
@@ -520,7 +543,7 @@ function Publish({ classes, update, saveActivity }) {
 }
 
 // Exibe a entrega do próprio aluno ou o acompanhamento do professor.
-function Activity({ activities, classes, teacher, email, update, saveDelivery }) {
+function Activity({ activities, classes, teacher, email, update, saveDelivery, refreshCatalog }) {
   const { activityId, classId } = useParams();
   const item = activities.find((entry) => entry.id === activityId && entry.classId === classId);
   const group = classes.find((entry) => entry.id === classId);
@@ -528,12 +551,25 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery })
   const [sending, setSending] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
+  const [refresh, setRefresh] = useState("");
+  const [copyNotice, setCopyNotice] = useState("");
   const deliveryDialog = useRef(null);
   if (!item || !group) return <Message title="Acesso negado ou atividade inexistente" />;
   const delivery = item.deliveries?.[email];
   const selectedDelivery = item.deliveries?.[selectedMember];
   const activityStatus = status(item, email);
   const deliveredCount = teacher ? group.members.filter((member) => item.deliveries?.[member]).length : 0;
+
+  // Mantém as entregas visíveis enquanto consulta o catálogo atualizado.
+  async function refreshDeliveries() {
+    setRefresh("loading");
+    try {
+      await refreshCatalog();
+      setRefresh("done");
+    } catch {
+      setRefresh("error");
+    }
+  }
 
   // Usa o nome disponível no catálogo ou na demonstração.
   function memberName(member) {
@@ -587,9 +623,20 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery })
         {activityStatus === "Atrasada" && <p className="sc-activity-late">O prazo passou. Você ainda pode enviar sua entrega.</p>}
       </section>}
       <section className="sc-card"><h2>Sobre a atividade</h2><p className="sc-text">{item.instructions}</p></section>
-      <section className="sc-card"><h2>{teacher ? "Acompanhar entregas" : "Sua entrega"}</h2>
+      <section className="sc-card">
+      <div className="sc-heading"><h2>{teacher ? "Acompanhar entregas" : "Sua entrega"}</h2>
+        {teacher && refreshCatalog && <button type="button" className="sc-quiet" disabled={refresh === "loading"} onClick={refreshDeliveries}>{refresh === "loading" ? "Atualizando…" : "Atualizar entregas"}</button>}
+      </div>
       {teacher ? <>
-        {!group.members.length ? <p>Esta turma ainda não tem alunos. Compartilhe o código <strong>{group.code}</strong> para convidá-los.</p> : <>
+        {refresh === "done" && <p role="status">Entregas atualizadas.</p>}
+        {refresh === "error" && <p role="alert">Não foi possível atualizar as entregas. Tente novamente.</p>}
+        {!group.members.length ? <div className="sc-delivery-empty">
+          <img src={people} alt="" width="24" height="24" />
+          <h3>Esta turma ainda não tem alunos</h3>
+          <p>Compartilhe o código de ingresso para convidá-los.</p>
+          <div className="sc-row"><strong>{group.code}</strong><button type="button" className="sc-quiet" onClick={async () => setCopyNotice(await copyClassCode(group.code))}>Copiar código</button></div>
+          <p role="status">{copyNotice}</p>
+        </div> : <>
           <p>{deliveredCount} de {group.members.length} com entrega</p>
           {!deliveredCount && <p>Nenhuma entrega recebida.</p>}
           <ul className="sc-delivery-roster">
@@ -796,6 +843,16 @@ export default function Campus() {
     setCatalogCheck((count) => count + 1);
   }
 
+  // Atualiza a leitura sem apagar os dados atuais se a requisição falhar.
+  async function refreshCatalog() {
+    const result = await classRequest();
+    if (result.status === 401) setSession((current) => current === session ? { code: result.code } : current);
+    if (result.status !== 200) throw new Error("Falha na atualização do catálogo.");
+    setCatalog((current) => current === catalog
+      ? { email, classes: result.classes, activities: result.activities, error: false }
+      : current);
+  }
+
   function update(change) {
     try {
       const current = JSON.parse(localStorage.getItem("sincro-demo-data")) ?? data;
@@ -845,8 +902,10 @@ export default function Campus() {
   const catalogNotice = ownCatalog?.error
     ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
     : <p className="sc-card" role="status">Carregando turmas…</p>;
-  const nav = [[start, "Minhas turmas", grid], ...(!teacher ? [["/agenda", "Minha agenda", calendar]] : []), ["/perfil", "Meu perfil", profileIcon], ["/configuracoes", "Configurações", settingsIcon]];
-  const activePath = /^\/(turma\/|atividade\/|create-activity$)/.test(location.pathname) ? start : location.pathname;
+  const nav = [[start, "Minhas turmas", grid], teacher ? ["/atividades", "Atividades", file] : ["/agenda", "Minha agenda", calendar], ["/perfil", "Meu perfil", profileIcon], ["/configuracoes", "Configurações", settingsIcon]];
+  const activePath = teacher && /^\/(atividade\/|create-activity$)/.test(location.pathname)
+    ? "/atividades"
+    : /^\/(turma\/|atividade\/)/.test(location.pathname) ? start : location.pathname;
   const activeLabel = nav.find(([path]) => path === activePath)?.[1] ?? "Seu espaço";
   return <div className="sc-app"><aside className="sc-sidebar"><Link className="sc-logo" to={start}><img className="sc-brand" src={brand} alt="Sincro" /></Link><small>ETEC BENTO QUIRINO</small><nav aria-label="Menu principal">{nav.map(([to, label, icon]) => <Link key={to} to={to} aria-current={activePath === to ? "page" : undefined}><img src={icon} alt="" />{label}</Link>)}</nav><footer><div className="sc-sidebar-identity"><span className="sc-member-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span><div><strong>{user.name}</strong><small>{teacher ? "Professor" : "Aluno"} · Bento Quirino</small></div></div><button className="sc-quiet" onClick={logout}>Sair</button></footer></aside>
     <div className="sc-workspace"><header>
@@ -863,7 +922,8 @@ export default function Campus() {
         <Route path="/painel-professor" element={teacher ? <Classes {...classPanel} teacher /> : <Message title="Acesso negado" />} />
         <Route path="/turma/:classId" element={classes ? <ClassPage key={location.pathname} {...{ classes, teacher, activities, email }} /> : catalogNotice} />
         <Route path="/create-activity" element={teacher ? classes ? <Publish {...{ classes, update }} saveActivity={staticDemo ? undefined : saveActivity} /> : catalogNotice : <Message title="Acesso negado" />} />
-        <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, update }} saveDelivery={staticDemo ? undefined : saveDelivery} /> : catalogNotice} />
+        <Route path="/atividades" element={teacher ? classes ? <TeacherActivities {...{ classes, activities }} /> : catalogNotice : <Message title="Acesso negado" />} />
+        <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, update }} saveDelivery={staticDemo ? undefined : saveDelivery} refreshCatalog={staticDemo ? undefined : refreshCatalog} /> : catalogNotice} />
         <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, classes, email }} /> : catalogNotice} />
         <Route path="/perfil" element={<>
           <div className="sc-heading"><div><h1>Meu perfil</h1><p>Consulte os dados da sua conta institucional.</p></div></div>
