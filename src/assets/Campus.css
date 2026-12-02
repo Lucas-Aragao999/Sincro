@@ -17,7 +17,7 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-sidebar nav a{display:flex;gap:10px;align-items:center;padding:12px;border-radius:8px;color:var(--muted);min-height:44px}
 .sc-sidebar nav a[aria-current]{background:var(--wash);color:var(--ink);font-weight:650}
 .sc-sidebar footer{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
-.sc-workspace header,.sc-landing header{background:white;border-bottom:1px solid var(--line);padding:14px clamp(20px,4vw,42px);display:flex;align-items:center;justify-content:space-between}
+.sc-workspace>header,.sc-landing header{background:white;border-bottom:1px solid var(--line);padding:14px clamp(20px,4vw,42px);display:flex;align-items:center;justify-content:space-between}
 .sc-workspace main{width:min(100%,1320px);margin:auto;padding:30px clamp(20px,4vw,42px) 48px}
 .sc-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px}
 .sc-app h1,.sc-login h1{font-size:clamp(25px,4vw,36px)}
@@ -63,7 +63,25 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-status[data-status="Atrasada"]{background:#ffe7eb}
 .sc-status[data-status="Entregue"]{background:#e2f4e9;color:#206341}
 .sc-text{white-space:pre-wrap}
-.sc-member{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px;justify-items:start}
+.sc-activity{max-width:1040px}
+.sc-activity-header{margin:20px 0}
+.sc-activity-header h1{margin:0 0 8px}
+.sc-activity-header p{margin:0 0 8px;color:var(--muted)}
+.sc-activity-content{display:grid;gap:16px;align-items:start}
+.sc-activity-content>.sc-card{margin:0}
+.sc-activity-content h2{margin:0 0 12px}
+.sc-activity-content p:last-child{margin-bottom:0}
+.sc-activity-student{grid-template-columns:minmax(0,2fr) minmax(220px,1fr)}
+.sc-activity-deadline{grid-column:2;grid-row:1/span 2}
+.sc-activity-deadline p{color:var(--muted)}
+.sc-activity-deadline .sc-activity-late{color:#9b2435;background:#ffe7eb;padding:10px;border-radius:8px}
+.sc-activity textarea[aria-invalid="true"]{border-color:#a13c50}
+.sc-delivery-roster{list-style:none;margin:0;padding:0}
+.sc-member{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.5fr) minmax(130px,.5fr);gap:10px;align-items:center;justify-items:start}
+.sc-member strong{display:flex;gap:8px;align-items:center}
+.sc-member-avatar{display:grid;place-items:center;flex:0 0 32px;height:32px;background:#eeeafc;color:#4a3d81;border-radius:50%}
+.sc-delivery-body{background:#f7f5fd;border:1px solid var(--line);border-radius:8px;padding:12px;max-height:40dvh;overflow:auto;overflow-wrap:anywhere}
+.sc-delivery-dialog .sc-actions{margin-top:14px}
 .sc-notice{border-left:3px solid var(--accent);padding:10px 14px;background:white}
 .sc-landing,.sc-login{--ink:#110336;--muted:#697087;background:#f4f5fb;min-height:100dvh;font-size:14px;line-height:1.5}
 .sc-brand{display:block;width:144px;height:auto}
@@ -142,7 +160,12 @@ body{margin:0;background:#f4f5fb;color:#170a38}
   .sc-class-dialog .sc-actions button{width:100%}
   .sc-publish-layout,.sc-publish-deadline{grid-template-columns:minmax(0,1fr)}
   .sc-publish-layout .sc-actions{flex-wrap:wrap}
-  .sc-workspace header{padding:10px 16px}
+  .sc-workspace>header{padding:10px 16px}
+  .sc-activity-student{grid-template-columns:minmax(0,1fr)}
+  .sc-activity-deadline{grid-column:auto;grid-row:auto}
+  .sc-activity-student form>button{width:100%}
+  .sc-member{grid-template-columns:1fr auto}
+  .sc-member strong{grid-column:1/-1}
   .sc-login{display:block;background:#f4f5fb}
   .sc-login .sc-login-brand,.sc-public-header div>span{display:none}
   .sc-login .sc-login-mobile{display:flex}

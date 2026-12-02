@@ -459,8 +459,18 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery })
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const [selectedMember, setSelectedMember] = useState(null);
+  const deliveryDialog = useRef(null);
   if (!item || !group) return <Message title="Acesso negado ou atividade inexistente" />;
   const delivery = item.deliveries?.[email];
+  const selectedDelivery = item.deliveries?.[selectedMember];
+  const activityStatus = status(item, email);
+  const deliveredCount = teacher ? group.members.filter((member) => item.deliveries?.[member]).length : 0;
+
+  // Usa o nome disponível no catálogo ou na demonstração.
+  function memberName(member) {
+    return group.memberNames?.[member] ?? accounts[member]?.name ?? member;
+  }
 
   // Mantém o texto no formulário até a gravação ser confirmada.
   async function submit(event) {
@@ -494,15 +504,54 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery })
     }) })) || "");
   }
 
-  return <><Link to={"/turma/" + classId}>← {group.name}</Link><section className="sc-card"><h1>{item.title}</h1><p>Prazo: {formatDate(item.deadline)}</p><p className="sc-text">{item.instructions}</p>{!teacher && <span className="sc-status" data-status={status(item, email)}>{status(item, email)}</span>}</section>
-    <section className="sc-card"><h2>{teacher ? "Acompanhar entregas" : "Sua entrega"}</h2>
+  return <article className="sc-activity">
+    <nav aria-label="Trilha da atividade"><Link to={"/turma/" + classId}>← {group.name}</Link></nav>
+    <header className="sc-activity-header">
+      <h1>{item.title}</h1>
+      {group.teacherName && <p>{group.teacherName}</p>}
+      {teacher ? <p>Prazo: {formatDate(item.deadline)}</p> : <span className="sc-status" data-status={activityStatus}>{activityStatus}</span>}
+    </header>
+    <div className={teacher ? "sc-activity-content" : "sc-activity-content sc-activity-student"}>
+      {!teacher && <section className="sc-card sc-activity-deadline">
+        <h2>Prazo de entrega</h2>
+        <p><strong>{formatDate(item.deadline)}</strong></p>
+        <p>Horário de São Paulo · Entrega em texto</p>
+        {activityStatus === "Atrasada" && <p className="sc-activity-late">O prazo passou. Você ainda pode enviar sua entrega.</p>}
+      </section>}
+      <section className="sc-card"><h2>Sobre a atividade</h2><p className="sc-text">{item.instructions}</p></section>
+      <section className="sc-card"><h2>{teacher ? "Acompanhar entregas" : "Sua entrega"}</h2>
       {teacher ? <>
-        {!group.members.length ? <p>Esta turma ainda não tem alunos.</p> : !Object.keys(item.deliveries ?? {}).length && <p>Nenhuma entrega recebida.</p>}
-        {group.members.map((member) => <div className="sc-member" key={member}><strong>{group.memberNames?.[member] ?? accounts[member]?.name ?? member}</strong><span className="sc-status" data-status={status(item, member)}>{status(item, member)}</span>{item.deliveries?.[member] && <details><summary>Ver entrega</summary><p>{formatDate(item.deliveries[member].createdAt)}</p><p className="sc-text">{item.deliveries[member].body}</p></details>}</div>)}
+        {!group.members.length ? <p>Esta turma ainda não tem alunos. Compartilhe o código <strong>{group.code}</strong> para convidá-los.</p> : <>
+          <p>{deliveredCount} de {group.members.length} com entrega</p>
+          {!deliveredCount && <p>Nenhuma entrega recebida.</p>}
+          <ul className="sc-delivery-roster">
+            {group.members.map((member) => {
+              const memberStatus = status(item, member);
+              const name = memberName(member);
+              return <li className="sc-member" key={member}>
+                <strong><span className="sc-member-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>{name}</strong>
+                <span className="sc-status" data-status={memberStatus}>{memberStatus}</span>
+                {item.deliveries?.[member] && <button type="button" className="sc-quiet" aria-label={`Ver entrega de ${name}`} onClick={() => {
+                  setSelectedMember(member);
+                  deliveryDialog.current.showModal();
+                }}>Ver entrega</button>}
+              </li>;
+            })}
+          </ul>
+          <dialog className="sc-class-dialog sc-delivery-dialog" ref={deliveryDialog} aria-labelledby="sc-delivery-title">
+            <form method="dialog">
+              <div className="sc-heading"><h2 id="sc-delivery-title">Entrega de {memberName(selectedMember)}</h2><button type="submit" className="sc-quiet" aria-label="Fechar">×</button></div>
+              {selectedDelivery && <><p>{item.title} · {formatDate(selectedDelivery.createdAt)}</p><div className="sc-text sc-delivery-body" tabIndex={0}>{selectedDelivery.body}</div></>}
+              <div className="sc-actions"><button type="submit">Fechar entrega</button></div>
+            </form>
+          </dialog>
+        </>}
       </> : delivery ? <><p role="status">Enviada em {formatDate(delivery.createdAt)}</p><p className="sc-text">{delivery.body}</p></> : <form noValidate onSubmit={submit} aria-busy={sending}>
         <label>Texto da entrega<textarea name="body" maxLength={10000} required readOnly={sending} aria-invalid={invalid || undefined} aria-describedby={invalid ? "delivery-error" : undefined} /></label>{error && <p id="delivery-error" role="alert">{error}</p>}<button disabled={sending}>{sending ? "Enviando entrega…" : "Enviar entrega"}</button>
       </form>}
-    </section></>;
+      </section>
+    </div>
+  </article>;
 }
 
 // Organiza os prazos por dia sem depender do fuso do dispositivo.
