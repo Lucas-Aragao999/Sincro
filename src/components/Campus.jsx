@@ -253,8 +253,12 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
   async function submit(event) {
     event.preventDefault();
     if (submitting.current) return;
-    const value = new FormData(event.currentTarget).get("value").trim();
-    if (!value) return setError(teacher ? "Informe o nome da turma." : "Informe o código.");
+    const field = event.currentTarget.elements.namedItem("value");
+    const value = field.value.trim();
+    if (!value) {
+      field.focus();
+      return setError(teacher ? "Informe o nome da turma." : "Informe o código.");
+    }
     if (saveClass) {
       submitting.current = true;
       setBusy(true);
@@ -288,16 +292,23 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
       if (failure) return setError(failure);
       navigate("/turma/" + id, { state: { created: true } });
     } else {
+      const group = classes.find((item) => item.code === value.toUpperCase());
+      if (group) {
+        setExisting(group);
+        return;
+      }
+      let groupName;
       const result = update((data) => {
         const found = data.classes.find((item) => item.code === value.toUpperCase());
         if (!found) throw new Error("Código de turma inválido.");
-        if (found.members.includes(email)) throw new Error("Você já está nesta turma.");
+        groupName = found.name;
+        if (found.members.includes(email)) return data;
         return { ...data, classes: data.classes.map((item) => item.id === found.id ? { ...item, members: [...item.members, email] } : item) };
       });
       if (result) return setError(result);
       dialog.current.close();
       setError("");
-      navigate("/home", { state: { notice: "Você entrou na turma." } });
+      navigate("/home", { state: { notice: `Você entrou na turma ${groupName}.` } });
     }
   }
 
