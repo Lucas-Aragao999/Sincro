@@ -103,6 +103,9 @@ test("login, sessão persistida, expiração e logout", async (context) => {
 
   // Confere a entrega tardia, o isolamento e a preservação do primeiro envio.
   const deliveryPath = `/${group.id}/activities/${activity.id}/delivery`;
+  assert.deepEqual((await (await classes(3, "/agenda")).json()).activities, []);
+  await pool.query("UPDATE activities SET deadline = now() + interval '1 day' WHERE id = $1", [activity.id]);
+  assert.equal((await (await classes(0, "/agenda")).json()).activities[0].status, "Pendente");
   await pool.query("UPDATE activities SET deadline = now() - interval '1 day' WHERE id = $1", [activity.id]);
   assert.equal((await classes(0, deliveryPath, { body: "  " })).status, 400);
   assert.equal((await classes(1, deliveryPath, { body: "Resposta" })).status, 403);
@@ -123,6 +126,30 @@ test("login, sessão persistida, expiração e logout", async (context) => {
     assert.deepEqual(catalog.activities.find((item) => item.id === activity.id).deliveries, expected);
   }
   assert.deepEqual((await (await classes(2)).json()).activities, []);
+
+  const detailPath = `/${group.id}`;
+  const activityPath = `${detailPath}/activities/${activity.id}`;
+  assert.equal((await classes(2, detailPath)).status, 404);
+  assert.equal((await classes(2, activityPath)).status, 404);
+  assert.equal((await classes(0, "/invalido")).status, 404);
+  const studentDetail = await (await classes(0, detailPath)).json();
+  assert.equal(studentDetail.class.id, group.id);
+  assert.equal(studentDetail.class.code, undefined);
+  assert.deepEqual((await (await classes(1, activityPath)).json()).activity.deliveries, { [emails[0]]: delivery });
+  assert.deepEqual((await (await classes(3, activityPath)).json()).activity.deliveries, {});
+  for (const [profile, status] of [[0, "Entregue"], [3, "Atrasada"]]) {
+    const agenda = await (await classes(profile, "/agenda")).json();
+    assert.deepEqual(agenda.activities.map((entry) => [entry.id, entry.className, entry.status]), [[activity.id, group.name, status]]);
+    assert.equal(agenda.activities[0].deliveries, undefined);
+  }
+  assert.equal((await classes(1, "/agenda")).status, 403);
+  for (let attempt = 0; attempt < 9; attempt++) {
+    assert.equal((await classes(3, "/join", { code: "0000000000000000" })).status, 404);
+  }
+  const limited = await classes(3, "/join", { code: group.code });
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) > 0);
+  assert.equal((await classes(0, "/join", { code: group.code })).status, 409);
 
   for (const [index, role] of roles.entries()) {
     const headers = cookies[index];
