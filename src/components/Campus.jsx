@@ -322,8 +322,8 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
 }
 
 // Exibe prazos e estados em links reutilizados por turma e agenda.
-function ActivityList({ activities, email }) {
-  return <div className="sc-list">{activities.map((item) => <Link className="sc-card sc-row" key={item.id} to={`/atividade/${item.classId}/${item.id}`}><div><strong>{item.title}</strong><small>{formatDate(item.deadline)}</small></div>{email && <span className="sc-status" data-status={status(item, email)}>{status(item, email)}</span>}</Link>)}</div>;
+function ActivityList({ activities, email, classes }) {
+  return <div className="sc-list">{activities.map((item) => <Link className="sc-card sc-row" key={item.id} to={`/atividade/${item.classId}/${item.id}`}><div><strong>{item.title}</strong><small>{classes?.find((group) => group.id === item.classId)?.name}</small><small>{formatDate(item.deadline)}</small></div>{email && <span className="sc-status" data-status={status(item, email)}>{status(item, email)}</span>}</Link>)}</div>;
 }
 
 // Apresenta o detalhe autorizado e o código de ingresso do professor.
@@ -555,7 +555,7 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery })
 }
 
 // Organiza os prazos por dia sem depender do fuso do dispositivo.
-function AgendaView({ activities, email }) {
+function AgendaView({ activities, classes, email }) {
   const [date, setDate] = useState("");
   const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" });
   const [month, setMonth] = useState(() => day.format(new Date()).slice(0, 7));
@@ -574,8 +574,14 @@ function AgendaView({ activities, email }) {
   const ordered = [...activities].sort((a, b) => Date.parse(a.deadline) - Date.parse(b.deadline));
   const listed = date ? ordered.filter((item) => day.format(new Date(item.deadline)) === date) : ordered;
   const days = [...new Set(listed.map((item) => day.format(new Date(item.deadline))))];
-  return <><div className="sc-heading"><h1>Agenda e pendências</h1></div>
+  return <><div className="sc-heading"><div><h1>Minha agenda</h1><p>Acompanhe os prazos e as entregas das suas turmas.</p></div></div>
+    <div className="sc-agenda">
+    <div>
+      {date && <button className="sc-quiet" onClick={() => setDate("")}>Ver todos os prazos</button>}
+      {days.length ? days.map((key) => <section key={key}><h2>{key.split("-").reverse().join("/")}</h2><ActivityList email={email} classes={classes} activities={listed.filter((item) => day.format(new Date(item.deadline)) === key)} /></section>) : <p className="sc-card">{date ? "Nenhum prazo neste dia." : "Nenhum prazo nas suas turmas."}</p>}
+    </div>
     <section className="sc-card sc-calendar" aria-label="Calendário de prazos">
+      <h2>Calendário de prazos</h2>
       <div className="sc-row"><button type="button" className="sc-quiet" aria-label="Mês anterior" onClick={() => shiftMonth(-1)}>‹</button><strong aria-live="polite">{monthName}</strong><button type="button" className="sc-quiet" aria-label="Próximo mês" onClick={() => shiftMonth(1)}>›</button></div>
       <div className="sc-days">
         {["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].map((label) => <small key={label}>{label}</small>)}
@@ -587,8 +593,7 @@ function AgendaView({ activities, email }) {
         })}
       </div>
     </section>
-    {date && <button className="sc-quiet" onClick={() => setDate("")}>Ver todos os prazos</button>}
-    {days.length ? days.map((key) => <section key={key}><h2>{key.split("-").reverse().join("/")}</h2><ActivityList email={email} activities={listed.filter((item) => day.format(new Date(item.deadline)) === key)} /></section>) : <p className="sc-card">Nenhum prazo neste período.</p>}</>;
+    </div></>;
 }
 
 // Carrega o estado local e aplica os limites de navegação da demonstração.
@@ -757,7 +762,7 @@ export default function Campus() {
         <Route path="/turma/:classId" element={classes ? <ClassPage {...{ classes, teacher, activities, email }} /> : catalogNotice} />
         <Route path="/create-activity" element={teacher ? classes ? <Publish {...{ classes, update }} saveActivity={staticDemo ? undefined : saveActivity} /> : catalogNotice : <Message title="Acesso negado" />} />
         <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, update }} saveDelivery={staticDemo ? undefined : saveDelivery} /> : catalogNotice} />
-        <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, email }} /> : catalogNotice} />
+        <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, classes, email }} /> : catalogNotice} />
         <Route path="/perfil" element={<section className="sc-card"><h1>Meu perfil</h1><h2>{user.name}</h2><p>{email}</p><p>{teacher ? "Professor" : "Aluna"} · Etec Bento Quirino</p></section>} />
         <Route path="/configuracoes" element={<section className="sc-card"><h1>Configurações</h1><p>Idioma: Português (Brasil)</p><p>Horário: São Paulo</p><button className="sc-quiet" onClick={logout}>Sair da conta</button></section>} />
         <Route path="*" element={<Message title="Página inexistente" to={start} />} />
