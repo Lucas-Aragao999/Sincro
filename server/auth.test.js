@@ -8,7 +8,8 @@ import { pool } from "./db.js";
 import { hashPassword, sessionDigest } from "./password.js";
 
 test("login, sessão persistida, expiração e logout", async (context) => {
-  const app = createApp(pool);
+  const logs = [];
+  const app = createApp(pool, { log: (entry) => logs.push(entry) });
   const runId = randomUUID();
   const password = randomUUID();
   const roles = ["aluno", "professor", "professor", "aluno"];
@@ -29,14 +30,17 @@ test("login, sessão persistida, expiração e logout", async (context) => {
     ]);
   }
   const origin = `http://127.0.0.1:${server.address().port}`;
+  const expectedOrigin = process.env.APP_ORIGIN || origin;
   const request = (path, options) => fetch(origin + path, options);
-  const login = (email, password, requestOrigin = origin) => request("/api/auth/login", {
+  const login = (email, password, requestOrigin = expectedOrigin) => request("/api/auth/login", {
     method: "POST",
     headers: { Origin: requestOrigin, "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
   });
 
-  assert.equal((await request("/api/health")).status, 200);
+  const health = await request("/api/health");
+  assert.equal(health.status, 200);
+  assert.equal(logs.find((entry) => entry.requestId === health.headers.get("x-request-id"))?.status, 200);
   assert.equal((await request("/api/auth/session")).status, 401);
   assert.equal((await login("inválido", "")).status, 400);
   assert.equal((await login(emails[0], "incorreta")).status, 401);
@@ -51,6 +55,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
     const cookie = entry.headers.get("set-cookie");
     assert.match(cookie, /HttpOnly/);
     assert.match(cookie, /SameSite=Lax/);
+    if (process.env.NODE_ENV === "production") assert.match(cookie, /; Secure(?:;|$)/);
     const headers = { Cookie: cookie.split(";")[0] };
     cookies.push(headers);
     const session = await request("/api/auth/session", { headers });
@@ -60,7 +65,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   // Exercita as operações autenticadas com os cookies emitidos pela API.
   const classes = (profile, suffix = "", body) => request("/api/classes" + suffix, {
     method: body ? "POST" : "GET",
-    headers: { ...cookies[profile], Origin: origin, "Content-Type": "application/json" },
+    headers: { ...cookies[profile], Origin: expectedOrigin, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
   assert.equal((await request("/api/classes")).status, 401);
@@ -161,7 +166,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
       assert.equal(expired.status, 401);
       assert.equal((await expired.json()).code, "SESSION_EXPIRED");
     }
-    const logout = await request("/api/auth/logout", { method: "POST", headers: { ...headers, Origin: origin } });
+    const logout = await request("/api/auth/logout", { method: "POST", headers: { ...headers, Origin: expectedOrigin } });
     assert.equal(logout.status, 204);
     assert.equal((await request("/api/auth/session", { headers })).status, 401);
   }

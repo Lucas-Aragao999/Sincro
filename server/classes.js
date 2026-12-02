@@ -1,5 +1,6 @@
 // Define a listagem, a criação e a matrícula com escopo por perfil.
 import { randomBytes } from "node:crypto";
+import { activityDeadline, activityStatus, requiredText } from "./activity-rules.js";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
@@ -56,16 +57,17 @@ export function registerClasses(app, pool) {
     if (role !== "aluno") return response.status(403).json({ code: "FORBIDDEN" });
     const { rows: activities } = await pool.query(
       `SELECT a.id, c.id AS "classId", c.name AS "className", a.title, a.deadline,
-         CASE WHEN d.activity_id IS NOT NULL THEN 'Entregue'
-              WHEN a.deadline < now() THEN 'Atrasada'
-              ELSE 'Pendente' END AS status
+         d.activity_id IS NOT NULL AS delivered
        FROM class_memberships m JOIN classes c ON c.id = m.class_id
        JOIN activities a ON a.class_id = c.id
        LEFT JOIN deliveries d ON d.activity_id = a.id AND d.student_id = m.student_id
        WHERE m.student_id = $1 ORDER BY a.deadline, a.id`,
       [id],
     );
-    response.json({ activities });
+    const now = Date.now();
+    response.json({ activities: activities.map(({ delivered, ...activity }) => ({
+      ...activity, status: activityStatus(activity.deadline, delivered, now),
+    })) });
   });
 
   app.get("/api/classes/:classId", async (request, response) => {
@@ -91,8 +93,8 @@ export function registerClasses(app, pool) {
   app.post("/api/classes", async (request, response) => {
     const { id, role } = response.locals.user;
     if (role !== "professor") return response.status(403).json({ code: "FORBIDDEN" });
-    const name = typeof request.body?.name === "string" ? request.body.name.trim() : "";
-    if (!name || name.length > 120) return response.status(400).json({ code: "INVALID_INPUT" });
+    const name = requiredText(request.body?.name, 120);
+    if (!name) return response.status(400).json({ code: "INVALID_INPUT" });
     const code = randomBytes(8).toString("hex").toUpperCase();
     const { rows: [group] } = await pool.query(
       "INSERT INTO classes (owner_id, name, code) VALUES ($1, $2, $3) RETURNING id, name, code",
@@ -137,13 +139,10 @@ export function registerClasses(app, pool) {
     const { classId } = request.params;
     if (!uuid.test(classId)) return response.status(404).json({ code: "NOT_FOUND" });
     const { id, title, instructions, date, time } = request.body ?? {};
-    const parsedDate = new Date(typeof date === "string" ? `${date}T00:00:00Z` : NaN);
-    if (typeof id !== "string" || !uuid.test(id) ||
-        typeof title !== "string" || !title.trim() || title.trim().length > 120 ||
-        typeof instructions !== "string" || !instructions.trim() || instructions.trim().length > 5000 ||
-        typeof date !== "string" || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(date) ||
-        !Number.isFinite(parsedDate.getTime()) || !parsedDate.toISOString().startsWith(date + "T") ||
-        typeof time !== "string" || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    const normalizedTitle = requiredText(title, 120);
+    const normalizedInstructions = requiredText(instructions, 5000);
+    const deadline = activityDeadline(date, time);
+    if (typeof id !== "string" || !uuid.test(id) || !normalizedTitle || !normalizedInstructions || !deadline) {
       return response.status(400).json({ code: "INVALID_INPUT" });
     }
 
@@ -155,7 +154,7 @@ export function registerClasses(app, pool) {
        WHERE activities.class_id = EXCLUDED.class_id AND activities.title = EXCLUDED.title
          AND activities.instructions = EXCLUDED.instructions AND activities.deadline = EXCLUDED.deadline
        RETURNING id, class_id AS "classId", title, instructions, deadline`,
-      [id, classId, user.id, title.trim(), instructions.trim(), `${date}T${time}`],
+      [id, classId, user.id, normalizedTitle, normalizedInstructions, deadline],
     );
     if (!activity) return response.status(404).json({ code: "NOT_FOUND" });
     response.status(201).json({ activity });
@@ -167,8 +166,8 @@ export function registerClasses(app, pool) {
     if (role !== "aluno") return response.status(403).json({ code: "FORBIDDEN" });
     const { classId, activityId } = request.params;
     if (!uuid.test(classId) || !uuid.test(activityId)) return response.status(404).json({ code: "NOT_FOUND" });
-    const body = typeof request.body?.body === "string" ? request.body.body.trim() : "";
-    if (!body || body.length > 10000 || body.includes("\0")) {
+    const body = requiredText(request.body?.body, 10000);
+    if (!body) {
       return response.status(400).json({ code: "INVALID_INPUT" });
     }
 

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { hashPassword, verifyPassword, sessionDigest } from "./password.js";
 import { registerClasses } from "./classes.js";
+import { requestLog } from "./request-log.js";
 
 const cookieName = "sincro_session";
 const invalidHash = await hashPassword(randomBytes(32).toString("hex"));
@@ -23,7 +24,7 @@ async function findSession(pool, token) {
 }
 
 // Monta uma instância da API com o pool injetado para execução e testes.
-export function createApp(pool) {
+export function createApp(pool, { log } = {}) {
   const app = express();
   const production = process.env.NODE_ENV === "production";
   const origin = process.env.APP_ORIGIN;
@@ -34,6 +35,7 @@ export function createApp(pool) {
   let resetAt = 0;
 
   app.disable("x-powered-by");
+  app.use(requestLog(log));
   app.use(["/api/auth", "/api/classes"], (request, response, next) => {
     response.set("Cache-Control", "no-store");
     const expected = origin || `http://${request.get("host")}`;
