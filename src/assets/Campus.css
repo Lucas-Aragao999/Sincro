@@ -84,6 +84,11 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-delivery-dialog .sc-actions{margin-top:14px}
 .sc-agenda{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,340px);gap:18px;align-items:start}
 .sc-agenda h2{margin:0 0 12px}
+.sc-account{max-width:680px}
+.sc-account-identity{display:flex;gap:14px;align-items:center;margin-bottom:20px}
+.sc-account-identity h2,.sc-account-identity p{margin:0}
+.sc-account-identity .sc-member-avatar{flex-basis:48px;height:48px;font-size:1.2rem}
+.sc-account label{display:grid;gap:6px;margin-bottom:14px}
 .sc-notice{border-left:3px solid var(--accent);padding:10px 14px;background:white}
 .sc-landing,.sc-login{--ink:#110336;--muted:#697087;background:#f4f5fb;min-height:100dvh;font-size:14px;line-height:1.5}
 .sc-brand{display:block;width:144px;height:auto}

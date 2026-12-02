@@ -763,7 +763,19 @@ export default function Campus() {
         <Route path="/create-activity" element={teacher ? classes ? <Publish {...{ classes, update }} saveActivity={staticDemo ? undefined : saveActivity} /> : catalogNotice : <Message title="Acesso negado" />} />
         <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, update }} saveDelivery={staticDemo ? undefined : saveDelivery} /> : catalogNotice} />
         <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, classes, email }} /> : catalogNotice} />
-        <Route path="/perfil" element={<section className="sc-card"><h1>Meu perfil</h1><h2>{user.name}</h2><p>{email}</p><p>{teacher ? "Professor" : "Aluna"} · Etec Bento Quirino</p></section>} />
+        <Route path="/perfil" element={<>
+          <div className="sc-heading"><div><h1>Meu perfil</h1><p>Consulte os dados da sua conta institucional.</p></div></div>
+          <section className="sc-card sc-account">
+            <div className="sc-account-identity">
+              <span className="sc-member-avatar" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>
+              <div><h2>{user.name}</h2><p>{teacher ? "Professor" : "Aluno"} · Etec Bento Quirino</p></div>
+            </div>
+            <label>Nome completo<input readOnly value={user.name} /></label>
+            <label>E-mail institucional<input type="email" readOnly value={email} /></label>
+            <p>Os dados da conta são administrados pela escola.</p>
+            <button className="sc-quiet" onClick={logout}>Sair da conta</button>
+          </section>
+        </>} />
         <Route path="/configuracoes" element={<section className="sc-card"><h1>Configurações</h1><p>Idioma: Português (Brasil)</p><p>Horário: São Paulo</p><button className="sc-quiet" onClick={logout}>Sair da conta</button></section>} />
         <Route path="*" element={<Message title="Página inexistente" to={start} />} />
       </Routes>
