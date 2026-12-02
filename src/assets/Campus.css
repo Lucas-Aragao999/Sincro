@@ -16,8 +16,13 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-sidebar nav{display:grid;gap:7px;margin-top:42px}
 .sc-sidebar nav a{display:flex;gap:10px;align-items:center;padding:12px;border-radius:8px;color:var(--muted);min-height:44px}
 .sc-sidebar nav a[aria-current]{background:var(--wash);color:var(--ink);font-weight:650}
+.sc-sidebar nav img{width:19px;height:19px}
 .sc-sidebar footer{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
 .sc-workspace>header,.sc-landing header{background:white;border-bottom:1px solid var(--line);padding:14px clamp(20px,4vw,42px);display:flex;align-items:center;justify-content:space-between}
+.sc-workspace-brand{display:none}
+.sc-workspace-brand img{width:88px;height:auto}
+.sc-workspace-user{display:flex;align-items:center;gap:12px}
+.sc-workspace-user .sc-member-avatar{width:32px}
 .sc-workspace main{width:min(100%,1320px);margin:auto;padding:30px clamp(20px,4vw,42px) 48px}
 .sc-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px}
 .sc-app h1,.sc-login h1{font-size:clamp(25px,4vw,36px)}
@@ -174,6 +179,8 @@ body{margin:0;background:#f4f5fb;color:#170a38}
   .sc-publish-layout,.sc-publish-deadline{grid-template-columns:minmax(0,1fr)}
   .sc-publish-layout .sc-actions{flex-wrap:wrap}
   .sc-workspace>header{padding:10px 16px}
+  .sc-workspace-brand{display:block}
+  .sc-workspace-section{display:none}
   .sc-activity-student{grid-template-columns:minmax(0,1fr)}
   .sc-agenda{grid-template-columns:minmax(0,1fr)}
   .sc-activity-deadline{grid-column:auto;grid-row:auto}

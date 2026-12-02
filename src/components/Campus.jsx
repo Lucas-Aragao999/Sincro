@@ -12,6 +12,9 @@ import file from "../../DEV/docs/initialDocs/Sincro/Icône/file.png";
 import book from "../../DEV/docs/initialDocs/Sincro/Icône/book.png";
 import people from "../../DEV/docs/initialDocs/Sincro/Icône/people.png";
 import search from "../../DEV/docs/initialDocs/Sincro/Icône/search.png";
+import grid from "../../DEV/docs/initialDocs/Sincro/Icône/grid.png";
+import profileIcon from "../../DEV/docs/initialDocs/Sincro/Icône/user.png";
+import settingsIcon from "../../DEV/docs/initialDocs/Sincro/Icône/settings.png";
 
 const accounts = Object.assign(Object.create(null), {
   "aluno@sincro.test": { name: "Marina Oliveira", role: "aluno" },
@@ -787,9 +790,18 @@ export default function Campus() {
   const catalogNotice = ownCatalog?.error
     ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
     : <p className="sc-card" role="status">Carregando turmas…</p>;
-  const nav = [[start, teacher ? "Turmas do professor" : "Minhas turmas", "▤"], ...(!teacher ? [["/agenda", "Minha agenda", "▦"]] : []), ["/perfil", "Meu perfil", "○"], ["/configuracoes", "Configurações", "⚙"]];
-  return <div className="sc-app"><aside className="sc-sidebar"><Link className="sc-logo" to={start}>Sincro<span>.</span></Link><small>ETEC BENTO QUIRINO</small><nav aria-label="Menu principal">{nav.map(([to, label, icon]) => <Link key={to} to={to} aria-current={location.pathname === to ? "page" : undefined}><span aria-hidden="true">{icon}</span>{label}</Link>)}</nav><footer><strong>{user.name}</strong><button className="sc-quiet" onClick={logout}>Sair</button></footer></aside>
-    <div className="sc-workspace"><header><Link to={start}>Seu espaço</Link><button className="sc-quiet" onClick={logout}>Sair</button></header><main>
+  const nav = [[start, teacher ? "Turmas do professor" : "Minhas turmas", grid], ...(!teacher ? [["/agenda", "Minha agenda", calendar]] : []), ["/perfil", "Meu perfil", profileIcon], ["/configuracoes", "Configurações", settingsIcon]];
+  const activePath = /^\/(turma\/|atividade\/|create-activity$)/.test(location.pathname) ? start : location.pathname;
+  const activeLabel = nav.find(([path]) => path === activePath)?.[1] ?? "Seu espaço";
+  return <div className="sc-app"><aside className="sc-sidebar"><Link className="sc-logo" to={start}>Sincro<span>.</span></Link><small>ETEC BENTO QUIRINO</small><nav aria-label="Menu principal">{nav.map(([to, label, icon]) => <Link key={to} to={to} aria-current={activePath === to ? "page" : undefined}><img src={icon} alt="" />{label}</Link>)}</nav><footer><strong>{user.name}</strong><button className="sc-quiet" onClick={logout}>Sair</button></footer></aside>
+    <div className="sc-workspace"><header>
+      <Link className="sc-workspace-brand" to={start}><img src={brand} alt="Sincro" /></Link>
+      <span className="sc-workspace-section">{activeLabel}</span>
+      <div className="sc-workspace-user">
+        <Link to="/perfil" className="sc-member-avatar" aria-label={`Perfil de ${user.name}`}>{user.name.slice(0, 1).toUpperCase()}</Link>
+        <button className="sc-quiet" onClick={logout}>Sair</button>
+      </div>
+    </header><main>
       {(error || location.state?.notice) && <p className="sc-notice" role={error ? "alert" : "status"}>{error || location.state.notice}</p>}
       <Routes>
         <Route path="/home" element={teacher ? <Navigate to={start} replace /> : <Classes {...classPanel} />} />
