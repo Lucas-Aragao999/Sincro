@@ -242,6 +242,7 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
     : status(item, email) === "Pendente")
     .sort((first, second) => Date.parse(first.deadline) - Date.parse(second.deadline)).slice(0, 3);
   const visibleClasses = classes?.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const empty = classes?.length === 0;
   const action = teacher ? "Criar turma" : "Entrar em turma";
 
   // Abre o formulário e limpa o retorno da tentativa anterior.
@@ -317,7 +318,7 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
 
   return <>
     <div className="sc-heading sc-class-heading">
-      <div><p className="sc-eyebrow">{teacher ? "Painel do professor" : "Minhas turmas"}</p><h1>Olá, {user.name.split(" ")[0]}</h1><p>{teacher ? "Organize suas turmas e acompanhe as entregas." : "Acompanhe suas turmas e os próximos prazos."}</p></div>
+      <div><p className="sc-eyebrow">{teacher && !empty ? "Painel do professor" : "Seu aprendizado, conectado"}</p><h1>{empty ? "Minhas turmas" : `Olá, ${user.name.split(" ")[0]}`}</h1><p>{empty ? "Tudo pronto para a sua próxima turma." : teacher ? "Organize suas turmas e acompanhe as entregas." : "Acompanhe suas turmas e os próximos prazos."}</p></div>
       <button onClick={openForm} disabled={!classes}>{action}</button>
     </div>
     <dialog ref={dialog} className="sc-class-dialog" aria-labelledby="sc-class-dialog-title" onCancel={(event) => { if (busy) event.preventDefault(); }}>
@@ -333,18 +334,18 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
         </div>
       </form>
     </dialog>
-    {classes && <div className="sc-stats sc-fade-content">{(teacher
+    {classes && !empty && <div className="sc-stats sc-fade-content">{(teacher
       ? [[classes.length, "Turmas"], [activities.length, "Atividades publicadas"], [activities.reduce((total, item) => total + Object.keys(item.deliveries ?? {}).length, 0), "Entregas recebidas"]]
       : [[classes.length, "Turmas"], [pending.length, "Atividades para entregar"], [activities.length - pending.length, "Atividades entregues"]]
     ).map(([value, label], index) => <div className="sc-card sc-class-stat" key={label}><img src={[book, calendar, check][index]} alt="" /><div><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div></div>)}</div>}
-    <div className="sc-dashboard-layout">
-    <section aria-labelledby="sc-classes-title">
-    <div className="sc-heading sc-class-search"><h2 id="sc-classes-title">Minhas turmas</h2><label className="sc-search-field"><img src={searchIcon} alt="" /><input aria-label="Buscar turma" placeholder="Buscar turma…" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
+    <div className={empty ? undefined : "sc-dashboard-layout"}>
+    <section aria-label="Turmas cadastradas">
+    {!empty && <div className="sc-heading sc-class-search"><h2>Minhas turmas</h2><label className="sc-search-field"><img src={searchIcon} alt="" /><input aria-label="Buscar turma" placeholder="Buscar turma…" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>}
     {loadError ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
       : !classes ? <div role="status"><p>Carregando turmas…</p><div className="sc-grid" aria-hidden="true">
         {[1, 2, 3].map((slot) => <div key={slot} className="sc-card sc-class-placeholder"><span /><span /></div>)}
       </div></div>
-      : classes.length === 0 ? <div className="sc-card"><h3>{teacher ? "Crie sua primeira turma" : "Sua primeira turma começa aqui"}</h3><p>{teacher ? "Crie uma turma para receber alunos." : "Peça o código da turma ao seu professor."}</p><button onClick={openForm}>{action}</button></div>
+      : empty ? <div className="sc-card sc-class-empty"><img src={book} alt="" /><h2>{teacher ? "Sua próxima turma começa aqui" : "Sua primeira turma começa aqui"}</h2><p>{teacher ? "Crie uma turma e compartilhe o código com seus alunos." : "Peça o código da turma ao seu professor."}</p><button onClick={openForm}>{action}</button></div>
       : visibleClasses.length === 0 ? <p>Nenhuma turma encontrada.</p>
       : <div className="sc-grid">
         {visibleClasses.map((item) => <Link className="sc-card sc-class" key={item.id} to={"/turma/" + item.id}><div className="sc-cover"><img src={book} alt="" /></div><h3>{item.name}</h3><p>{teacher ? item.members.length + " aluno(s)" : item.teacherName || "Rafael Almeida"}</p><div className="sc-class-meta"><small>{activities.filter((activity) => activity.classId === item.id).length} atividade(s)</small><span aria-hidden="true">›</span></div></Link>)}
@@ -844,13 +845,13 @@ export default function Campus() {
   const catalogNotice = ownCatalog?.error
     ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
     : <p className="sc-card" role="status">Carregando turmas…</p>;
-  const nav = [[start, teacher ? "Turmas do professor" : "Minhas turmas", grid], ...(!teacher ? [["/agenda", "Minha agenda", calendar]] : []), ["/perfil", "Meu perfil", profileIcon], ["/configuracoes", "Configurações", settingsIcon]];
+  const nav = [[start, "Minhas turmas", grid], ...(!teacher ? [["/agenda", "Minha agenda", calendar]] : []), ["/perfil", "Meu perfil", profileIcon], ["/configuracoes", "Configurações", settingsIcon]];
   const activePath = /^\/(turma\/|atividade\/|create-activity$)/.test(location.pathname) ? start : location.pathname;
   const activeLabel = nav.find(([path]) => path === activePath)?.[1] ?? "Seu espaço";
-  return <div className="sc-app"><aside className="sc-sidebar"><Link className="sc-logo" to={start}>Sincro<span>.</span></Link><small>ETEC BENTO QUIRINO</small><nav aria-label="Menu principal">{nav.map(([to, label, icon]) => <Link key={to} to={to} aria-current={activePath === to ? "page" : undefined}><img src={icon} alt="" />{label}</Link>)}</nav><footer><strong>{user.name}</strong><button className="sc-quiet" onClick={logout}>Sair</button></footer></aside>
+  return <div className="sc-app"><aside className="sc-sidebar"><Link className="sc-logo" to={start}><img className="sc-brand" src={brand} alt="Sincro" /></Link><small>ETEC BENTO QUIRINO</small><nav aria-label="Menu principal">{nav.map(([to, label, icon]) => <Link key={to} to={to} aria-current={activePath === to ? "page" : undefined}><img src={icon} alt="" />{label}</Link>)}</nav><footer><div className="sc-sidebar-identity"><span className="sc-member-avatar" aria-hidden="true">{user.name.slice(0, 1)}</span><div><strong>{user.name}</strong><small>{teacher ? "Professor" : "Aluno"} · Bento Quirino</small></div></div><button className="sc-quiet" onClick={logout}>Sair</button></footer></aside>
     <div className="sc-workspace"><header>
       <Link className="sc-workspace-brand" to={start}><img src={brand} alt="Sincro" /></Link>
-      <span className="sc-workspace-section">{activeLabel}</span>
+      <span className="sc-workspace-section">Seu espaço <span aria-hidden="true">/</span> <strong>{activeLabel}</strong></span>
       <div className="sc-workspace-user">
         <Link to="/perfil" className="sc-member-avatar" aria-label={`Perfil de ${user.name}`}>{user.name.slice(0, 1).toUpperCase()}</Link>
         <button className="sc-quiet" onClick={logout}>Sair</button>
