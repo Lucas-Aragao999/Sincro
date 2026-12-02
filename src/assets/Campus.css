@@ -29,6 +29,9 @@ body{margin:0;background:#f4f5fb;color:#170a38}
 .sc-stats strong{font-size:27px;display:block}
 .sc-cover{margin:-18px -18px 16px;padding:25px 18px;background:var(--wash);font-size:25px;border-radius:13px 13px 0 0}
 .sc-class:hover{border-color:#a5a1cb}
+.sc-class-placeholder span{display:block;height:14px;background:var(--wash);border-radius:6px}
+.sc-class-placeholder span:first-child{height:58px;margin-bottom:16px}
+.sc-class-placeholder span:last-child{width:62%}
 .sc-class-dialog{width:min(calc(100% - 32px),460px);max-height:calc(100dvh - 32px);padding:24px;border:1px solid var(--line);border-radius:14px;color:var(--ink)}
 .sc-class-dialog::backdrop{background:#16053966}
 .sc-class-dialog .sc-heading h2{margin:0}

@@ -317,12 +317,14 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
       </form>
     </dialog>
     {classes && <div className="sc-stats sc-fade-content">{(teacher
-      ? [[classes.length, "Turmas"], [classes.reduce((total, item) => total + item.members.length, 0), "Matrículas"], [activities.length, "Atividades publicadas"]]
+      ? [[classes.length, "Turmas"], [activities.length, "Atividades publicadas"], [activities.reduce((total, item) => total + Object.keys(item.deliveries ?? {}).length, 0), "Entregas recebidas"]]
       : [[classes.length, "Turmas"], [pending.length, "Atividades para entregar"], [activities.length - pending.length, "Atividades entregues"]]
     ).map(([value, label]) => <div className="sc-card sc-class-stat" key={label}><img src={book} alt="" /><div><strong>{String(value).padStart(2, "0")}</strong><small>{label}</small></div></div>)}</div>}
     <div className="sc-heading sc-class-search"><h2>Minhas turmas</h2><input aria-label="Buscar turma" placeholder="Buscar turma…" value={search} onChange={(event) => setSearch(event.target.value)} /></div>
     {loadError ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
-      : !classes ? <div className="sc-card" role="status">Carregando turmas…</div>
+      : !classes ? <div role="status"><p>Carregando turmas…</p><div className="sc-grid" aria-hidden="true">
+        {[1, 2, 3].map((slot) => <div key={slot} className="sc-card sc-class-placeholder"><span /><span /></div>)}
+      </div></div>
       : classes.length === 0 ? <div className="sc-card"><h3>{teacher ? "Crie sua primeira turma" : "Sua primeira turma começa aqui"}</h3><p>{teacher ? "Crie uma turma para receber alunos." : "Peça o código da turma ao seu professor."}</p><button onClick={openForm}>{action}</button></div>
       : visibleClasses.length === 0 ? <p>Nenhuma turma encontrada.</p>
       : <div className="sc-grid">
