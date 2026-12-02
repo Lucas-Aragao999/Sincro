@@ -233,7 +233,7 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
   const submitting = useRef(false);
   const navigate = useNavigate();
   const pending = activities.filter((item) => status(item, email) !== "Entregue");
-  const upcoming = teacher ? [] : pending.filter((item) => Date.parse(item.deadline) >= Date.now())
+  const upcoming = teacher ? [] : pending.filter((item) => status(item, email) === "Pendente")
     .sort((first, second) => Date.parse(first.deadline) - Date.parse(second.deadline)).slice(0, 3);
   const visibleClasses = classes?.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
   const action = teacher ? "Criar turma" : "Entrar em turma";
