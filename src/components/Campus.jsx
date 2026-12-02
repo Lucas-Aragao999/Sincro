@@ -776,7 +776,18 @@ export default function Campus() {
             <button className="sc-quiet" onClick={logout}>Sair da conta</button>
           </section>
         </>} />
-        <Route path="/configuracoes" element={<section className="sc-card"><h1>Configurações</h1><p>Idioma: Português (Brasil)</p><p>Horário: São Paulo</p><button className="sc-quiet" onClick={logout}>Sair da conta</button></section>} />
+        <Route path="/configuracoes" element={<>
+          <div className="sc-heading"><h1>Configurações</h1></div>
+          <section className="sc-card sc-account">
+            <h2>Preferências e sessão</h2>
+            <dl><dt>Idioma</dt><dd>Português (Brasil)</dd><dt>Fuso horário</dt><dd>São Paulo</dd></dl>
+            <h3>Sessão</h3>
+            <p>{email}</p>
+            <button className="sc-quiet" onClick={logout}>Sair da conta</button>
+          </section>
+          {staticDemo && <section className="sc-card sc-account"><h2>Demonstração</h2><p>Os dados de teste são salvos neste navegador.</p></section>}
+          <section className="sc-card sc-account"><h2>Sobre</h2><p>Sincro · Etec Bento Quirino</p></section>
+        </>} />
         <Route path="*" element={<Message title="Página inexistente" to={start} />} />
       </Routes>
     </main></div></div>;
