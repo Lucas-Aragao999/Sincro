@@ -551,12 +551,15 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery, r
   const [sending, setSending] = useState(false);
   const [invalid, setInvalid] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
+  const [deliveryDetail, setDeliveryDetail] = useState(null);
   const [refresh, setRefresh] = useState("");
   const [copyNotice, setCopyNotice] = useState("");
   const deliveryDialog = useRef(null);
+  const detailRequest = useRef(null);
+  useEffect(() => () => detailRequest.current?.abort(), []);
   if (!item || !group) return <Message title="Acesso negado ou atividade inexistente" />;
   const delivery = item.deliveries?.[email];
-  const selectedDelivery = item.deliveries?.[selectedMember];
+  const selectedDelivery = deliveryDetail?.delivery;
   const activityStatus = status(item, email);
   const deliveredCount = teacher ? group.members.filter((member) => item.deliveries?.[member]).length : 0;
 
@@ -564,10 +567,29 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery, r
   async function refreshDeliveries() {
     setRefresh("loading");
     try {
-      await refreshCatalog();
+      await refreshCatalog(classId, activityId);
       setRefresh("done");
     } catch {
       setRefresh("error");
+    }
+  }
+
+  // Carrega o texto somente ao abrir a entrega e cancela a consulta ao fechar.
+  async function openDelivery(member) {
+    detailRequest.current?.abort();
+    setSelectedMember(member);
+    const stored = item.deliveries[member];
+    setDeliveryDetail(typeof stored.body === "string" ? { delivery: stored } : null);
+    deliveryDialog.current.showModal();
+    if (typeof stored.body === "string") return;
+    const controller = new AbortController();
+    detailRequest.current = controller;
+    try {
+      const result = await classRequest(`/${classId}/activities/${activityId}`, undefined, controller.signal);
+      const delivery = result.activity?.deliveries?.[member];
+      if (!controller.signal.aborted) setDeliveryDetail(delivery ? { delivery } : { error: true });
+    } catch {
+      if (!controller.signal.aborted) setDeliveryDetail({ error: true });
     }
   }
 
@@ -646,17 +668,16 @@ function Activity({ activities, classes, teacher, email, update, saveDelivery, r
               return <li className="sc-member" key={member}>
                 <strong><span className="sc-member-avatar" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>{name}</strong>
                 <span className="sc-status" data-status={memberStatus}>{memberStatus}</span>
-                {item.deliveries?.[member] && <button type="button" className="sc-quiet" aria-label={`Ver entrega de ${name}`} onClick={() => {
-                  setSelectedMember(member);
-                  deliveryDialog.current.showModal();
-                }}>Ver entrega</button>}
+                {item.deliveries?.[member] && <button type="button" className="sc-quiet" aria-label={`Ver entrega de ${name}`} onClick={() => openDelivery(member)}>Ver entrega</button>}
               </li>;
             })}
           </ul>
-          <dialog className="sc-class-dialog sc-delivery-dialog" ref={deliveryDialog} aria-labelledby="sc-delivery-title">
+          <dialog className="sc-class-dialog sc-delivery-dialog" ref={deliveryDialog} aria-labelledby="sc-delivery-title" onClose={() => detailRequest.current?.abort()}>
             <form method="dialog">
               <div className="sc-heading"><h2 id="sc-delivery-title">Entrega de {memberName(selectedMember)}</h2><button type="submit" className="sc-quiet" aria-label="Fechar">×</button></div>
               {selectedDelivery && <><p>{item.title} · {formatDate(selectedDelivery.createdAt)}</p><div className="sc-text sc-delivery-body" tabIndex={0}>{selectedDelivery.body}</div></>}
+              {!deliveryDetail && <p role="status">Carregando entrega…</p>}
+              {deliveryDetail?.error && <p role="alert">Não foi possível ler a entrega. Feche e tente novamente.</p>}
               <div className="sc-actions"><button type="submit">Fechar entrega</button></div>
             </form>
           </dialog>
@@ -756,12 +777,13 @@ export default function Campus() {
   }, [sessionCheck]);
   const user = session?.user;
   const email = user?.email;
+  const teacher = user?.role === "professor";
   const [catalog, setCatalog] = useState(null);
   const [catalogCheck, setCatalogCheck] = useState(0);
   useEffect(() => {
     if (staticDemo || !email) return;
     const controller = new AbortController();
-    classRequest("", undefined, controller.signal)
+    classRequest(teacher ? "?summary=1" : "", undefined, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
         if (result.status === 401) setSession({ code: result.code });
@@ -771,7 +793,7 @@ export default function Campus() {
         if (!controller.signal.aborted) setCatalog({ email, classes: null, error: true });
       });
     return () => controller.abort();
-  }, [email, catalogCheck]);
+  }, [email, teacher, catalogCheck]);
   useEffect(() => {
     if (!session?.expiresAt) return;
     const timer = window.setTimeout(() => setSession({ code: "SESSION_EXPIRED" }), Math.max(0, Date.parse(session.expiresAt) - Date.now()));
@@ -785,7 +807,6 @@ export default function Campus() {
     }
   });
   const [error, setError] = useState("");
-  const teacher = user?.role === "professor";
   const start = teacher ? "/painel-professor" : "/home";
   const navigate = useNavigate();
   const location = useLocation();
@@ -844,13 +865,15 @@ export default function Campus() {
   }
 
   // Atualiza a leitura sem apagar os dados atuais se a requisição falhar.
-  async function refreshCatalog() {
-    const result = await classRequest();
+  async function refreshCatalog(classId, activityId) {
+    const result = await classRequest(`/${classId}/activities/${activityId}?summary=1`);
     if (result.status === 401) setSession((current) => current === session ? { code: result.code } : current);
     if (result.status !== 200) throw new Error("Falha na atualização do catálogo.");
-    setCatalog((current) => current === catalog
-      ? { email, classes: result.classes, activities: result.activities, error: false }
-      : current);
+    setCatalog((current) => current?.email === email && current.classes ? {
+      ...current,
+      classes: current.classes.map((group) => group.id === classId ? result.class : group),
+      activities: current.activities.map((item) => item.id === activityId ? result.activity : item),
+    } : current);
   }
 
   function update(change) {

@@ -1,13 +1,14 @@
 // Define a listagem, a criação e a matrícula com escopo por perfil.
 import { randomBytes } from "node:crypto";
 import { activityDeadline, activityStatus, requiredText } from "./activity-rules.js";
+import { createRateLimit } from "./rate-limit.js";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 // Registra as operações que exigem uma sessão consultada pelo servidor.
 export function registerClasses(app, pool) {
-  const attempts = new Map();
-  let resetAt = 0;
+  // shortcut: o limite vale por instância, usar armazenamento compartilhado se houver réplicas.
+  const joinLimit = createRateLimit();
 
   // Aplica o mesmo escopo de autorização à coleção e ao detalhe da turma.
   async function readClasses({ id, role }, classId = null) {
@@ -29,27 +30,27 @@ export function registerClasses(app, pool) {
   }
 
   // Limita a leitura das respostas aos alunos autorizados em cada turma.
-  async function readActivities({ id, role }, classIds, activityId = null) {
-    // shortcut: o catálogo inclui os textos autorizados, separar a leitura por atividade se o volume crescer.
+  async function readActivities({ id, role }, classIds, activityId = null, summary = false) {
     const { rows: activities } = await pool.query(
       `SELECT a.id, a.class_id AS "classId", a.title, a.instructions, a.deadline,
          COALESCE((
-           SELECT jsonb_object_agg(u.email, jsonb_build_object('body', d.body, 'createdAt', d.created_at))
+           SELECT jsonb_object_agg(u.email, CASE WHEN $5::boolean THEN jsonb_build_object('createdAt', d.created_at)
+                ELSE jsonb_build_object('body', d.body, 'createdAt', d.created_at) END)
            FROM deliveries d JOIN users u ON u.id = d.student_id
            JOIN class_memberships m ON m.class_id = a.class_id AND m.student_id = d.student_id
            WHERE d.activity_id = a.id AND ($2::boolean OR d.student_id = $3)
          ), '{}') AS deliveries
        FROM activities a WHERE a.class_id = ANY($1::uuid[])
          AND ($4::uuid IS NULL OR a.id = $4) ORDER BY a.deadline, a.id`,
-      [classIds, role === "professor", id, activityId],
+      [classIds, role === "professor", id, activityId, summary],
     );
     return activities;
   }
 
-  app.get("/api/classes", async (_request, response) => {
+  app.get("/api/classes", async (request, response) => {
     const user = response.locals.user;
     const classes = await readClasses(user);
-    response.json({ classes, activities: await readActivities(user, classes.map((item) => item.id)) });
+    response.json({ classes, activities: await readActivities(user, classes.map((item) => item.id), null, request.query.summary === "1") });
   });
 
   app.get("/api/classes/agenda", async (_request, response) => {
@@ -85,7 +86,7 @@ export function registerClasses(app, pool) {
     const user = response.locals.user;
     const [group] = await readClasses(user, classId);
     if (!group) return response.status(404).json({ code: "NOT_FOUND" });
-    const [activity] = await readActivities(user, [classId], activityId);
+    const [activity] = await readActivities(user, [classId], activityId, request.query.summary === "1");
     if (!activity) return response.status(404).json({ code: "NOT_FOUND" });
     response.json({ class: group, activity });
   });
@@ -106,18 +107,8 @@ export function registerClasses(app, pool) {
   app.post("/api/classes/join", async (request, response) => {
     const { id, role } = response.locals.user;
     if (role !== "aluno") return response.status(403).json({ code: "FORBIDDEN" });
-    // shortcut: o limite vale por instância, usar armazenamento compartilhado se houver réplicas.
-    const now = Date.now();
-    if (now >= resetAt) {
-      attempts.clear();
-      resetAt = now + 60_000;
-    }
-    const count = attempts.get(id) ?? 0;
-    if (count >= 10 || (!attempts.has(id) && attempts.size >= 10000)) {
-      return response.set("Retry-After", String(Math.ceil((resetAt - now) / 1000)))
-        .status(429).json({ code: "RATE_LIMITED" });
-    }
-    attempts.set(id, count + 1);
+    const retryAfter = joinLimit(id);
+    if (retryAfter) return response.set("Retry-After", String(retryAfter)).status(429).json({ code: "RATE_LIMITED" });
     const code = typeof request.body?.code === "string" ? request.body.code.trim().toUpperCase() : "";
     if (!/^[A-F0-9]{16}$/.test(code)) return response.status(404).json({ code: "INVALID_CODE" });
     const { rows: [group] } = await pool.query(

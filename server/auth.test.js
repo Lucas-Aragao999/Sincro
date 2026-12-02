@@ -45,6 +45,12 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   assert.equal((await login("inválido", "")).status, 400);
   assert.equal((await login(emails[0], "incorreta")).status, 401);
   assert.equal((await login(emails[0], password, "https://example.test")).status, 403);
+  const missingOrigin = await request("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: emails[0], password }),
+  });
+  assert.equal(missingOrigin.status, 403);
 
   // Autentica os perfis e conserva seus cookies para verificar isolamento.
   const cookies = [];
@@ -141,6 +147,10 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   assert.equal(studentDetail.class.id, group.id);
   assert.equal(studentDetail.class.code, undefined);
   assert.deepEqual((await (await classes(1, activityPath)).json()).activity.deliveries, { [emails[0]]: delivery });
+  const summary = await (await classes(1, "?summary=1")).json();
+  assert.deepEqual(summary.activities.find((entry) => entry.id === activity.id).deliveries, {
+    [emails[0]]: { createdAt: delivery.createdAt },
+  });
   assert.deepEqual((await (await classes(3, activityPath)).json()).activity.deliveries, {});
   for (const [profile, status] of [[0, "Entregue"], [3, "Atrasada"]]) {
     const agenda = await (await classes(profile, "/agenda")).json();
@@ -155,6 +165,10 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   assert.equal(limited.status, 429);
   assert.ok(Number(limited.headers.get("retry-after")) > 0);
   assert.equal((await classes(0, "/join", { code: group.code })).status, 409);
+  for (let attempt = 0; attempt < 4; attempt++) assert.equal((await login(emails[0], "incorreta")).status, 401);
+  const loginLimited = await login(emails[0], password);
+  assert.equal(loginLimited.status, 429);
+  assert.ok(Number(loginLimited.headers.get("retry-after")) > 0);
 
   for (const [index, role] of roles.entries()) {
     const headers = cookies[index];

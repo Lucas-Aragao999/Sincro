@@ -5,9 +5,17 @@ import express from "express";
 import { hashPassword, verifyPassword, sessionDigest } from "./password.js";
 import { registerClasses } from "./classes.js";
 import { requestLog } from "./request-log.js";
+import { createRateLimit } from "./rate-limit.js";
 
 const cookieName = "sincro_session";
 const invalidHash = await hashPassword(randomBytes(32).toString("hex"));
+const securityHeaders = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+};
 
 // Extrai apenas tokens no formato gerado pelo servidor.
 function sessionToken(request) {
@@ -31,10 +39,13 @@ export function createApp(pool, { log } = {}) {
   if (production && !origin) throw new Error("Configure APP_ORIGIN em produção.");
   const cookie = { httpOnly: true, secure: production, sameSite: "lax", path: "/api" };
   const legacyCookie = { ...cookie, path: "/api/auth" };
-  let attempts = new Map();
-  let resetAt = 0;
+  const loginLimit = createRateLimit();
 
   app.disable("x-powered-by");
+  app.use((_request, response, next) => {
+    response.set(securityHeaders);
+    next();
+  });
   app.use(requestLog(log));
   app.use(["/api/auth", "/api/classes"], (request, response, next) => {
     response.set("Cache-Control", "no-store");
@@ -57,18 +68,8 @@ export function createApp(pool, { log } = {}) {
   });
 
   app.post("/api/auth/login", async (request, response) => {
-    const now = Date.now();
-    if (now >= resetAt) {
-      attempts = new Map();
-      resetAt = now + 60_000;
-    }
-    // Em produção, o limite por IP usa a conexão direta e independe de cabeçalhos do cliente.
-    const count = attempts.get(request.ip) ?? 0;
-    if (count >= 10 || (!attempts.has(request.ip) && attempts.size >= 10000)) {
-      return response.set("Retry-After", String(Math.ceil((resetAt - now) / 1000)))
-        .status(429).json({ code: "RATE_LIMITED" });
-    }
-    attempts.set(request.ip, count + 1);
+    const retryAfter = loginLimit(request.ip);
+    if (retryAfter) return response.set("Retry-After", String(retryAfter)).status(429).json({ code: "RATE_LIMITED" });
 
     const { email, password } = request.body ?? {};
     const normalized = typeof email === "string" ? email.trim().toLowerCase() : "";
