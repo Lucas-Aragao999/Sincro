@@ -11,6 +11,7 @@ import calendar from "../../DEV/docs/initialDocs/Sincro/Icône/calendar.png";
 import file from "../../DEV/docs/initialDocs/Sincro/Icône/file.png";
 import book from "../../DEV/docs/initialDocs/Sincro/Icône/book.png";
 import people from "../../DEV/docs/initialDocs/Sincro/Icône/people.png";
+import search from "../../DEV/docs/initialDocs/Sincro/Icône/search.png";
 
 const accounts = Object.assign(Object.create(null), {
   "aluno@sincro.test": { name: "Marina Oliveira", role: "aluno" },
@@ -45,8 +46,15 @@ function status(activity, email) {
 }
 
 // Mostra um retorno de navegação para recursos ausentes ou restritos.
-function Message({ title, to = "/home" }) {
-  return <section className="sc-card"><h1>{title}</h1><Link to={to}>Voltar ao início</Link></section>;
+function Message({ title, to = "/home", code = 403 }) {
+  const missing = code === 404;
+  return <section className="sc-card sc-account sc-route-message">
+    <img src={missing ? search : shield} alt="" width="24" height="24" />
+    <p>{code}</p>
+    <h1>{title}</h1>
+    <p>{missing ? "Confira o endereço ou volte para suas turmas." : "Este conteúdo não está disponível para sua conta."}</p>
+    <Link className="sc-button" to={to}>Voltar para minhas turmas</Link>
+  </section>;
 }
 
 // Apresenta o Sincro e direciona cada visitante à entrada apropriada.
@@ -788,7 +796,7 @@ export default function Campus() {
           {staticDemo && <section className="sc-card sc-account"><h2>Demonstração</h2><p>Os dados de teste são salvos neste navegador.</p></section>}
           <section className="sc-card sc-account"><h2>Sobre</h2><p>Sincro · Etec Bento Quirino</p></section>
         </>} />
-        <Route path="*" element={<Message title="Página inexistente" to={start} />} />
+        <Route path="*" element={<Message title="Página inexistente" to={start} code={404} />} />
       </Routes>
     </main></div></div>;
 }
