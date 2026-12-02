@@ -2,4 +2,4 @@
 
 # 04 · deploy inicial
 
-Publicar o ambiente inicial no Render com PostgreSQL, HTTPS e checagem de saúde.
+Executar a API com PostgreSQL no Docker local e checagem de saúde. Publicar o frontend estático em HTTPS na Vercel.

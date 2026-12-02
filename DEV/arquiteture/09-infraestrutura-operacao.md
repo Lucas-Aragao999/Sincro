@@ -2,13 +2,14 @@
 
 # Infraestrutura e operação
 
-Proposta para avaliação: um Web Service Node.js no Render com PostgreSQL gerenciado na mesma região. Confirmar conta, custo, capacidade e disponibilidade durante a avaliação antes de provisionar.
+Para avaliação, o frontend estático vai para a Vercel. A API e o PostgreSQL ficam no Docker local.
 
 | Ambiente | Execução | Dados |
 | --- | --- | --- |
 | Desenvolvimento | Vite, API Node local e PostgreSQL de desenvolvimento | Fictícios |
-| Avaliação | Serviço web HTTPS e PostgreSQL gerenciado | Fictícios |
+| Avaliação pública | Frontend em HTTPS na Vercel, em modo demonstração | Fictícios, salvos no navegador |
+| Avaliação integrada | Aplicação e PostgreSQL no Docker local | Fictícios, persistidos no banco local |
 
-O processo web usa a porta fornecida pela hospedagem, entrega o build e recebe a conexão do banco por configuração secreta. Fluxo de publicação: instalar pelo lockfile, executar lint/testes/build, aplicar migrações, publicar, popular o seed uma vez e validar os fluxos no endereço público. Testar também acesso por link direto e de uma janela anônima.
+Validar lint e testes, construir o Docker e executar as migrações pelo Compose antes de testar os fluxos integrados. Para a Vercel, construir no modo `vercel` e conferir o fluxo estático, acesso por link direto e janela anônima na URL pública.
 
 Usar endpoint de saúde com checagem do banco e logs com identificador da requisição, código e duração. Em falha, verificar saúde, logs e conexão. Reimplantar a revisão anterior se a migração for compatível. Se precisar recuperar dados, restaurar uma cópia em banco separado e conferir antes de mudar a conexão.

@@ -25,7 +25,7 @@ const initial = {
   classes: [{ id: "ds", name: "Desenvolvimento de Sistemas", code: "SINCRO", members: ["aluno@sincro.test"] }],
   activities: [{ id: "diagrama", classId: "ds", title: "Diagrama de casos de uso", instructions: "Modele os principais casos de uso do projeto.", deadline: new Date(Date.now() + 86400000).toISOString(), deliveries: {} }],
 };
-const staticDemo = import.meta.env.MODE === "pages";
+const staticDemo = ["pages", "vercel"].includes(import.meta.env.MODE);
 
 // Consulta o catálogo ou envia uma alteração autenticada pela sessão do navegador.
 async function classRequest(path = "", values, signal) {
@@ -103,7 +103,7 @@ function Welcome({ target, signedIn }) {
 
 // Consulta a API de sessão pela mesma origem usada pelo aplicativo.
 async function authRequest(action, body, signal) {
-  // O Pages publica apenas a demonstração estática com as duas contas fictícias.
+  // As hospedagens estáticas usam as duas contas fictícias da demonstração.
   if (staticDemo) {
     const key = "sincro-demo-user";
     if (action === "logout") {
@@ -219,7 +219,7 @@ function Login({ onLogin, expired }) {
         <h2>Conheça os dois lados do Sincro</h2>
         <p>Dados fictícios para explorar o fluxo.</p>
         <button type="button" className="sc-secondary" disabled={busy} onClick={() => { setTeacher(!teacher); setError(""); }}>{teacher ? "Usar perfil de aluno" : "Usar perfil de professor"}</button>
-        {(import.meta.env.DEV || import.meta.env.MODE === "pages" || import.meta.env.VITE_SINCRO_DEMO === "true") && <details><summary>Credenciais da demonstração</summary><p>{teacher ? "professor@sincro.test" : "aluno@sincro.test"} · Senha: sincro-demo</p></details>}
+        {(import.meta.env.DEV || staticDemo || import.meta.env.VITE_SINCRO_DEMO === "true") && <details><summary>Credenciais da demonstração</summary><p>{teacher ? "professor@sincro.test" : "aluno@sincro.test"} · Senha: sincro-demo</p></details>}
       </section>
       <Link className="sc-login-back" to="/">Voltar para a página inicial</Link>
     </main>

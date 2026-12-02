@@ -1,0 +1,30 @@
+name: Backend checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:unit
+      - run: npm audit
+      - run: npm run build -- --mode vercel
+      - run: docker compose up --build -d --wait
+      - run: docker compose exec -T -e APP_ORIGIN= app node --test server/auth.test.js
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down --volumes

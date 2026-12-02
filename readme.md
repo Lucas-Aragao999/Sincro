@@ -215,6 +215,14 @@ O PostgreSQL usa a rede interna e um volume local. `docker compose down` para os
 
 Para rodar a suíte de integração no banco local, execute `docker compose exec -T -e APP_ORIGIN= app node --test server/auth.test.js`. O teste cria contas temporárias e remove os registros ao terminar.
 
+Os testes de regras e logs rodam com `npm run test:unit`. Os logs da API usam JSON com `requestId`, método HTTP, status e duração em milissegundos. Use o cabeçalho `X-Request-Id` da resposta para localizar a entrada em `docker compose logs app`.
+
+### Frontend na Vercel
+
+O `vercel.json` configura o build estático na raiz do domínio e o fallback para rotas abertas diretamente, como `/login` e `/agenda`. Execute `npm run build -- --mode vercel` para reproduzir o build. [Vite na Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+A Vercel usa as contas fictícias documentadas acima e armazena a demonstração no navegador. Para testar API, PostgreSQL e persistência entre navegadores, use o Docker local. Depois de publicar, confira na URL da Vercel o acesso direto às rotas, login e logout e o fluxo de demonstração.
+
 ### Consultas da API
 
 | Rota autenticada | Resultado |
