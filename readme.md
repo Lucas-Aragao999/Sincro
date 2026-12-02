@@ -212,3 +212,16 @@ Para servir o build, execute `npm.cmd run build` e `npm.cmd start` com `DATABASE
 Execute `docker compose up --build -d` e abra [Sincro local](http://127.0.0.1:34781/Sincro/). O Compose aplica as migrações e configura as contas fictícias `aluno@sincro.test` e `professor@sincro.test`, ambas com senha `sincro-demo`.
 
 O PostgreSQL usa a rede interna e um volume local. `docker compose down` para os serviços e preserva os dados para a próxima execução.
+
+Para rodar a suíte de integração no banco local, execute `docker compose exec -T -e APP_ORIGIN= app node --test server/auth.test.js`. O teste cria contas temporárias e remove os registros ao terminar.
+
+### Consultas da API
+
+| Rota autenticada | Resultado |
+| --- | --- |
+| `GET /api/classes` | Turmas e atividades visíveis para a conta |
+| `GET /api/classes/:classId` | Detalhe da turma e atividades |
+| `GET /api/classes/:classId/activities/:activityId` | Detalhe da atividade e entregas visíveis conforme o perfil |
+| `GET /api/classes/agenda` | Prazos e estados do aluno, sem textos de entrega |
+
+O ingresso em `POST /api/classes/join` aceita até dez tentativas por conta a cada minuto na instância. Acima do limite, a API devolve `429` com `Retry-After`.
