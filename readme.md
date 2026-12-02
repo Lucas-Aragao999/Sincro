@@ -206,3 +206,9 @@ npm.cmd run dev:api
 Em outro terminal, rode `npm.cmd run dev` e abra `http://127.0.0.1:5173`. Use `aluno@sincro.test` ou `professor@sincro.test` com a senha fictícia `sincro-demo`.
 
 Para servir o build, execute `npm.cmd run build` e `npm.cmd start` com `DATABASE_URL`. O servidor redireciona `/` para `/Sincro/` e atende a API em `/api`. Em produção, defina `NODE_ENV=production` e `APP_ORIGIN` com a origem HTTPS pública, sem barra final. Reserve o seed e `VITE_SINCRO_DEMO=true` para ambientes de demonstração. O workflow do GitHub Pages publica a variante estática com contas fictícias no navegador.
+
+### Docker local
+
+Execute `docker compose up --build -d` e abra [Sincro local](http://127.0.0.1:34781/Sincro/). O Compose aplica as migrações e configura as contas fictícias `aluno@sincro.test` e `professor@sincro.test`, ambas com senha `sincro-demo`.
+
+O PostgreSQL usa a rede interna e um volume local. `docker compose down` para os serviços e preserva os dados para a próxima execução.

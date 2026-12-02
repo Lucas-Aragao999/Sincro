@@ -1,0 +1,34 @@
+name: sincro-dev
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:34781:34781"
+    environment:
+      PORT: "34781"
+      APP_ORIGIN: http://127.0.0.1:34781
+      DATABASE_URL: postgres://sincro:sincro-local@db:5432/sincro
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "node server/setup.js && node server/setup.js --seed && exec node server/index.js"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:34781/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sincro
+      POSTGRES_USER: sincro
+      POSTGRES_PASSWORD: sincro-local
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sincro -d sincro"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+volumes:
+  postgres:
