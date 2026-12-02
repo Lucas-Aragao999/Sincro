@@ -233,6 +233,8 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
   const submitting = useRef(false);
   const navigate = useNavigate();
   const pending = activities.filter((item) => status(item, email) !== "Entregue");
+  const upcoming = teacher ? [] : pending.filter((item) => Date.parse(item.deadline) >= Date.now())
+    .sort((first, second) => Date.parse(first.deadline) - Date.parse(second.deadline)).slice(0, 3);
   const visibleClasses = classes?.filter((item) => item.name.toLowerCase().includes(search.trim().toLowerCase()));
   const action = teacher ? "Criar turma" : "Entrar em turma";
 
@@ -326,6 +328,10 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
       : <div className="sc-grid">
         {visibleClasses.map((item) => <Link className="sc-card sc-class" key={item.id} to={"/turma/" + item.id}><div className="sc-cover"><img src={book} alt="" /></div><h3>{item.name}</h3><p>{teacher ? item.members.length + " aluno(s)" : item.teacherName || "Rafael Almeida"}</p><small>{activities.filter((activity) => activity.classId === item.id).length} atividade(s)</small></Link>)}
       </div>}
+    {upcoming.length > 0 && <section aria-labelledby="sc-upcoming-title">
+      <div className="sc-heading"><h2 id="sc-upcoming-title">Próximos prazos</h2><Link to="/agenda">Ver agenda</Link></div>
+      <ActivityList activities={upcoming} email={email} classes={classes} />
+    </section>}
   </>;
 }
 
