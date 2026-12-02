@@ -452,18 +452,42 @@ function Publish({ classes, update, saveActivity }) {
 }
 
 // Exibe a entrega do próprio aluno ou o acompanhamento do professor.
-function Activity({ activities, classes, teacher, email, update }) {
+function Activity({ activities, classes, teacher, email, update, saveDelivery }) {
   const { activityId, classId } = useParams();
   const item = activities.find((entry) => entry.id === activityId && entry.classId === classId);
   const group = classes.find((entry) => entry.id === classId);
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [invalid, setInvalid] = useState(false);
   if (!item || !group) return <Message title="Acesso negado ou atividade inexistente" />;
   const delivery = item.deliveries?.[email];
 
-  function submit(event) {
+  // Mantém o texto no formulário até a gravação ser confirmada.
+  async function submit(event) {
     event.preventDefault();
-    const body = new FormData(event.currentTarget).get("body").trim();
-    if (!body) return setError("Escreva sua entrega antes de enviar.");
+    if (sending) return;
+    const field = event.currentTarget.elements.namedItem("body");
+    const body = field.value.trim();
+    if (!body) {
+      setInvalid(true);
+      setError("Escreva sua entrega antes de enviar.");
+      field.focus();
+      return;
+    }
+    setInvalid(false);
+    setError("");
+    if (saveDelivery) {
+      setSending(true);
+      try {
+        const result = await saveDelivery(classId, activityId, body);
+        if (!result.delivery) throw new Error();
+      } catch {
+        setError("Não foi possível enviar a entrega. Tente novamente.");
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     setError(update((data) => ({ ...data, activities: data.activities.map((entry) => {
       if (entry.id !== item.id || entry.deliveries[email]) return entry;
       return { ...entry, deliveries: { ...entry.deliveries, [email]: { body, createdAt: new Date().toISOString() } } };
@@ -471,14 +495,14 @@ function Activity({ activities, classes, teacher, email, update }) {
   }
 
   return <><Link to={"/turma/" + classId}>← {group.name}</Link><section className="sc-card"><h1>{item.title}</h1><p>Prazo: {formatDate(item.deadline)}</p><p className="sc-text">{item.instructions}</p>{!teacher && <span className="sc-status" data-status={status(item, email)}>{status(item, email)}</span>}</section>
-    {staticDemo && <section className="sc-card"><h2>{teacher ? "Acompanhar entregas" : "Sua entrega"}</h2>
+    <section className="sc-card"><h2>{teacher ? "Acompanhar entregas" : "Sua entrega"}</h2>
       {teacher ? <>
-        {!group.members.length ? <p>Esta turma ainda não tem alunos.</p> : !Object.keys(item.deliveries).length && <p>Nenhuma entrega recebida.</p>}
-        {group.members.map((member) => <div className="sc-member" key={member}><strong>{accounts[member]?.name ?? member}</strong><span className="sc-status" data-status={status(item, member)}>{status(item, member)}</span>{item.deliveries[member] && <details><summary>Ver entrega</summary><p>{formatDate(item.deliveries[member].createdAt)}</p><p className="sc-text">{item.deliveries[member].body}</p></details>}</div>)}
-      </> : delivery ? <><p role="status">Enviada em {formatDate(delivery.createdAt)}</p><p className="sc-text">{delivery.body}</p></> : <form onSubmit={submit}>
-        <label>Texto da entrega<textarea name="body" maxLength={10000} required /></label>{error && <p role="alert">{error}</p>}<button>Enviar entrega</button>
+        {!group.members.length ? <p>Esta turma ainda não tem alunos.</p> : !Object.keys(item.deliveries ?? {}).length && <p>Nenhuma entrega recebida.</p>}
+        {group.members.map((member) => <div className="sc-member" key={member}><strong>{group.memberNames?.[member] ?? accounts[member]?.name ?? member}</strong><span className="sc-status" data-status={status(item, member)}>{status(item, member)}</span>{item.deliveries?.[member] && <details><summary>Ver entrega</summary><p>{formatDate(item.deliveries[member].createdAt)}</p><p className="sc-text">{item.deliveries[member].body}</p></details>}</div>)}
+      </> : delivery ? <><p role="status">Enviada em {formatDate(delivery.createdAt)}</p><p className="sc-text">{delivery.body}</p></> : <form noValidate onSubmit={submit} aria-busy={sending}>
+        <label>Texto da entrega<textarea name="body" maxLength={10000} required readOnly={sending} aria-invalid={invalid || undefined} aria-describedby={invalid ? "delivery-error" : undefined} /></label>{error && <p id="delivery-error" role="alert">{error}</p>}<button disabled={sending}>{sending ? "Enviando entrega…" : "Enviar entrega"}</button>
       </form>}
-    </section>}</>;
+    </section></>;
 }
 
 // Organiza os prazos por dia sem depender do fuso do dispositivo.
@@ -604,6 +628,21 @@ export default function Campus() {
     return result;
   }
 
+  // Reflete a entrega confirmada no detalhe, no painel e na agenda do aluno.
+  async function saveDelivery(classId, activityId, body) {
+    const result = await classRequest(`/${classId}/activities/${activityId}/delivery`, { body });
+    if (result.status === 401) setSession({ code: result.code });
+    if (result.delivery) {
+      setCatalog((current) => current?.email === email ? {
+        ...current,
+        activities: current.activities.map((item) => item.id === activityId
+          ? { ...item, deliveries: { [email]: result.delivery } }
+          : item),
+      } : current);
+    }
+    return result;
+  }
+
   // Repete a leitura após erro, preservando o usuário autenticado.
   function retry() {
     setCatalog(null);
@@ -668,7 +707,7 @@ export default function Campus() {
         <Route path="/painel-professor" element={teacher ? <Classes {...classPanel} teacher /> : <Message title="Acesso negado" />} />
         <Route path="/turma/:classId" element={classes ? <ClassPage {...{ classes, teacher, activities, email }} /> : catalogNotice} />
         <Route path="/create-activity" element={teacher ? classes ? <Publish {...{ classes, update }} saveActivity={staticDemo ? undefined : saveActivity} /> : catalogNotice : <Message title="Acesso negado" />} />
-        <Route path="/atividade/:classId/:activityId" element={classes ? <Activity {...{ activities, classes, teacher, email, update }} /> : catalogNotice} />
+        <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, update }} saveDelivery={staticDemo ? undefined : saveDelivery} /> : catalogNotice} />
         <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, email }} /> : catalogNotice} />
         <Route path="/perfil" element={<section className="sc-card"><h1>Meu perfil</h1><h2>{user.name}</h2><p>{email}</p><p>{teacher ? "Professor" : "Aluna"} · Etec Bento Quirino</p></section>} />
         <Route path="/configuracoes" element={<section className="sc-card"><h1>Configurações</h1><p>Idioma: Português (Brasil)</p><p>Horário: São Paulo</p><button className="sc-quiet" onClick={logout}>Sair da conta</button></section>} />

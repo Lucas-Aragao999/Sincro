@@ -11,7 +11,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   const app = createApp(pool);
   const runId = randomUUID();
   const password = randomUUID();
-  const roles = ["aluno", "professor", "professor"];
+  const roles = ["aluno", "professor", "professor", "aluno"];
   const emails = roles.map((role, index) => `${role}-${index}-${runId}@sincro.test`);
   const server = app.listen(0, "127.0.0.1");
   context.after(async () => {
@@ -100,6 +100,29 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   assert.equal(studentClass.members, undefined);
   const [teacherClass] = (await (await classes(1)).json()).classes;
   assert.deepEqual(teacherClass.members, [emails[0]]);
+
+  // Confere a entrega tardia, o isolamento e a preservação do primeiro envio.
+  const deliveryPath = `/${group.id}/activities/${activity.id}/delivery`;
+  await pool.query("UPDATE activities SET deadline = now() - interval '1 day' WHERE id = $1", [activity.id]);
+  assert.equal((await classes(0, deliveryPath, { body: "  " })).status, 400);
+  assert.equal((await classes(1, deliveryPath, { body: "Resposta" })).status, 403);
+  assert.equal((await classes(3, deliveryPath, { body: "Resposta" })).status, 404);
+  const attempts = await Promise.all([
+    classes(0, deliveryPath, { body: "Minha resposta\nSegunda linha" }),
+    classes(0, deliveryPath, { body: "Minha resposta\nSegunda linha" }),
+  ]);
+  assert.deepEqual(attempts.map((result) => result.status), [200, 200]);
+  const { delivery } = await attempts[0].json();
+  assert.equal(delivery.body, "Minha resposta\nSegunda linha");
+  assert.ok(Number.isFinite(Date.parse(delivery.createdAt)));
+  assert.deepEqual((await attempts[1].json()).delivery, delivery);
+  assert.deepEqual((await (await classes(0, deliveryPath, { body: "Substituição" })).json()).delivery, delivery);
+  assert.equal((await classes(3, "/join", { code: group.code })).status, 201);
+  for (const [profile, expected] of [[0, { [emails[0]]: delivery }], [1, { [emails[0]]: delivery }], [3, {}]]) {
+    const catalog = await (await classes(profile)).json();
+    assert.deepEqual(catalog.activities.find((item) => item.id === activity.id).deliveries, expected);
+  }
+  assert.deepEqual((await (await classes(2)).json()).activities, []);
 
   for (const [index, role] of roles.entries()) {
     const headers = cookies[index];

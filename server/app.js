@@ -42,6 +42,7 @@ export function createApp(pool) {
     }
     next();
   });
+  app.post("/api/classes/:classId/activities/:activityId/delivery", express.json({ limit: "64kb" }));
   app.use("/api", express.json({ limit: "32kb" }));
 
   app.get("/api/health", async (_request, response) => {

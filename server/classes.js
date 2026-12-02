@@ -9,19 +9,29 @@ export function registerClasses(app, pool) {
     const { id, role } = response.locals.user;
     const { rows } = role === "professor"
       ? await pool.query(
-        `SELECT c.id, c.name, c.code, ARRAY(SELECT u.email FROM class_memberships m
-         JOIN users u ON u.id = m.student_id WHERE m.class_id = c.id ORDER BY u.email) AS members
-         FROM classes c WHERE c.owner_id = $1 ORDER BY c.name, c.id`, [id],
+        `SELECT c.id, c.name, c.code, roster.members, roster."memberNames"
+         FROM classes c CROSS JOIN LATERAL (
+           SELECT COALESCE(array_agg(u.email ORDER BY u.email), '{}') AS members,
+                  COALESCE(jsonb_object_agg(u.email, u.name), '{}') AS "memberNames"
+           FROM class_memberships m JOIN users u ON u.id = m.student_id WHERE m.class_id = c.id
+         ) roster WHERE c.owner_id = $1 ORDER BY c.name, c.id`, [id],
       )
       : await pool.query(
         `SELECT c.id, c.name, u.name AS "teacherName" FROM class_memberships m
          JOIN classes c ON c.id = m.class_id JOIN users u ON u.id = c.owner_id
          WHERE m.student_id = $1 ORDER BY c.name, c.id`, [id],
       );
+    // shortcut: o catálogo inclui os textos autorizados, separar a leitura por atividade se o volume crescer.
     const { rows: activities } = await pool.query(
-      `SELECT id, class_id AS "classId", title, instructions, deadline
-       FROM activities WHERE class_id = ANY($1::uuid[]) ORDER BY deadline, id`,
-      [rows.map((item) => item.id)],
+      `SELECT a.id, a.class_id AS "classId", a.title, a.instructions, a.deadline,
+         COALESCE((
+           SELECT jsonb_object_agg(u.email, jsonb_build_object('body', d.body, 'createdAt', d.created_at))
+           FROM deliveries d JOIN users u ON u.id = d.student_id
+           JOIN class_memberships m ON m.class_id = a.class_id AND m.student_id = d.student_id
+           WHERE d.activity_id = a.id AND ($2::boolean OR d.student_id = $3)
+         ), '{}') AS deliveries
+       FROM activities a WHERE a.class_id = ANY($1::uuid[]) ORDER BY a.deadline, a.id`,
+      [rows.map((item) => item.id), role === "professor", id],
     );
     response.json({ classes: rows, activities });
   });
@@ -85,5 +95,29 @@ export function registerClasses(app, pool) {
     );
     if (!activity) return response.status(404).json({ code: "NOT_FOUND" });
     response.status(201).json({ activity });
+  });
+
+  // Grava apenas para aluno matriculado e devolve a primeira entrega mesmo em reenvios concorrentes.
+  app.post("/api/classes/:classId/activities/:activityId/delivery", async (request, response) => {
+    const { id, role } = response.locals.user;
+    if (role !== "aluno") return response.status(403).json({ code: "FORBIDDEN" });
+    const { classId, activityId } = request.params;
+    if (!uuid.test(classId) || !uuid.test(activityId)) return response.status(404).json({ code: "NOT_FOUND" });
+    const body = typeof request.body?.body === "string" ? request.body.body.trim() : "";
+    if (!body || body.length > 10000 || body.includes("\0")) {
+      return response.status(400).json({ code: "INVALID_INPUT" });
+    }
+
+    const { rows: [result] } = await pool.query(
+      `INSERT INTO deliveries (activity_id, student_id, body)
+       SELECT a.id, m.student_id, $4 FROM activities a
+       JOIN class_memberships m ON m.class_id = a.class_id
+       WHERE a.id = $1 AND a.class_id = $2 AND m.student_id = $3
+       ON CONFLICT (activity_id, student_id) DO UPDATE SET body = deliveries.body
+       RETURNING jsonb_build_object('body', body, 'createdAt', created_at) AS delivery`,
+      [activityId, classId, id, body],
+    );
+    if (!result) return response.status(404).json({ code: "NOT_FOUND" });
+    response.json(result);
   });
 }
