@@ -269,7 +269,7 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
         }
         dialog.current?.close();
         navigate(teacher ? "/turma/" + result.class.id : "/home", {
-          state: { notice: teacher ? "Turma criada." : `Você entrou na turma ${result.class.name}.` },
+          state: teacher ? { created: true } : { notice: `Você entrou na turma ${result.class.name}.` },
         });
       } catch {
         setError("Não foi possível salvar. Tente novamente.");
@@ -283,7 +283,7 @@ function Classes({ teacher, user, classes, activities, update, email, saveClass,
       const id = crypto.randomUUID();
       const failure = update((data) => ({ ...data, classes: [...data.classes, { id, name: value, code: id.slice(0, 8).toUpperCase(), members: [] }] }));
       if (failure) return setError(failure);
-      navigate("/turma/" + id, { state: { notice: "Turma criada." } });
+      navigate("/turma/" + id, { state: { created: true } });
     } else {
       const result = update((data) => {
         const found = data.classes.find((item) => item.code === value.toUpperCase());
@@ -347,6 +347,15 @@ function ClassPage({ classes, teacher, activities, email }) {
   const { classId } = useParams();
   const group = classes.find((item) => item.id === classId);
   const [notice, setNotice] = useState("");
+  const confirmation = useRef(null);
+  const heading = useRef(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!location.state?.created || !confirmation.current || confirmation.current.open) return;
+    confirmation.current.showModal();
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
   if (!group) return <Message title="Acesso negado ou turma inexistente" to={teacher ? "/painel-professor" : "/home"} />;
   const items = activities.filter((item) => item.classId === classId);
 
@@ -359,9 +368,19 @@ function ClassPage({ classes, teacher, activities, email }) {
     }
   }
 
-  return <><Link to={teacher ? "/painel-professor" : "/home"}>← Minhas turmas</Link><div className="sc-heading"><h1>{group.name}</h1>{teacher && <Link className="sc-button" to={"/create-activity?turma=" + classId}>Nova atividade</Link>}</div>
+  return <><Link to={teacher ? "/painel-professor" : "/home"}>← Minhas turmas</Link><div className="sc-heading"><h1 ref={heading} tabIndex={-1}>{group.name}</h1>{teacher && <Link className="sc-button" to={"/create-activity?turma=" + classId}>Nova atividade</Link>}</div>
     {!teacher && group.teacherName && <p>Professor: {group.teacherName}</p>}
     {teacher && <div className="sc-card sc-row"><span>Código de ingresso <strong>{group.code}</strong></span><button className="sc-quiet" onClick={copy}>Copiar</button><span role="status">{notice}</span></div>}
+    {teacher && <dialog ref={confirmation} className="sc-class-dialog" aria-labelledby="sc-created-title" onClose={() => heading.current?.focus()}>
+      <h2 id="sc-created-title">Turma criada</h2>
+      <p>Compartilhe o código de ingresso com seus alunos.</p>
+      <p><strong>{group.code}</strong></p>
+      <p role="status">{notice}</p>
+      <div className="sc-actions">
+        <button type="button" onClick={copy}>Copiar código</button>
+        <button type="button" className="sc-quiet" onClick={() => confirmation.current.close()}>Fechar</button>
+      </div>
+    </dialog>}
     <h2>Atividades</h2>{items.length ? <ActivityList activities={items} email={!teacher && email} /> : <p className="sc-card">Esta turma ainda não tem atividades.</p>}</>;
 }
 
@@ -775,7 +794,7 @@ export default function Campus() {
       <Routes>
         <Route path="/home" element={teacher ? <Navigate to={start} replace /> : <Classes {...classPanel} />} />
         <Route path="/painel-professor" element={teacher ? <Classes {...classPanel} teacher /> : <Message title="Acesso negado" />} />
-        <Route path="/turma/:classId" element={classes ? <ClassPage {...{ classes, teacher, activities, email }} /> : catalogNotice} />
+        <Route path="/turma/:classId" element={classes ? <ClassPage key={location.pathname} {...{ classes, teacher, activities, email }} /> : catalogNotice} />
         <Route path="/create-activity" element={teacher ? classes ? <Publish {...{ classes, update }} saveActivity={staticDemo ? undefined : saveActivity} /> : catalogNotice : <Message title="Acesso negado" />} />
         <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, update }} saveDelivery={staticDemo ? undefined : saveDelivery} /> : catalogNotice} />
         <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, classes, email }} /> : catalogNotice} />
