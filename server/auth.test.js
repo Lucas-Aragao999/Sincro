@@ -165,7 +165,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   assert.equal(limited.status, 429);
   assert.ok(Number(limited.headers.get("retry-after")) > 0);
   assert.equal((await classes(0, "/join", { code: group.code })).status, 409);
-  for (let attempt = 0; attempt < 4; attempt++) assert.equal((await login(emails[0], "incorreta")).status, 401);
+  for (let attempt = 0; attempt < 9; attempt++) assert.equal((await login(emails[0], "incorreta")).status, 401);
   const loginLimited = await login(emails[0], password);
   assert.equal(loginLimited.status, 429);
   assert.ok(Number(loginLimited.headers.get("retry-after")) > 0);

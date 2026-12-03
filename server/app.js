@@ -6,6 +6,7 @@ import { hashPassword, verifyPassword, sessionDigest } from "./password.js";
 import { registerClasses } from "./classes.js";
 import { requestLog } from "./request-log.js";
 import { createRateLimit } from "./rate-limit.js";
+import { errorSummary } from "./error-summary.js";
 
 const cookieName = "sincro_session";
 const invalidHash = await hashPassword(randomBytes(32).toString("hex"));
@@ -39,8 +40,13 @@ export function createApp(pool, { log } = {}) {
   if (production && !origin) throw new Error("Configure APP_ORIGIN em produção.");
   const cookie = { httpOnly: true, secure: production, sameSite: "lax", path: "/api" };
   const legacyCookie = { ...cookie, path: "/api/auth" };
-  const loginLimit = createRateLimit();
+  // O teto por IP é folgado porque uma escola inteira pode sair pelo mesmo endereço.
+  const ipLimit = createRateLimit({ limit: 100 });
+  const accountLimit = createRateLimit();
 
+  // Só confia em X-Forwarded-For quando o número de proxies é informado.
+  const proxies = Number(process.env.TRUST_PROXY ?? 0);
+  if (proxies > 0) app.set("trust proxy", proxies);
   app.disable("x-powered-by");
   app.use((_request, response, next) => {
     response.set(securityHeaders);
@@ -62,14 +68,16 @@ export function createApp(pool, { log } = {}) {
     try {
       await pool.query("SELECT 1");
       response.json({ status: "ok" });
-    } catch {
+    } catch (error) {
+      response.locals.error = errorSummary(error);
       response.status(503).json({ status: "unavailable" });
     }
   });
 
   app.post("/api/auth/login", async (request, response) => {
-    const retryAfter = loginLimit(request.ip);
-    if (retryAfter) return response.set("Retry-After", String(retryAfter)).status(429).json({ code: "RATE_LIMITED" });
+    const limited = (seconds) => response.set("Retry-After", String(seconds)).status(429).json({ code: "RATE_LIMITED" });
+    const ipRetry = ipLimit(request.ip);
+    if (ipRetry) return limited(ipRetry);
 
     const { email, password } = request.body ?? {};
     const normalized = typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -77,11 +85,20 @@ export function createApp(pool, { log } = {}) {
         typeof password !== "string" || !password || password.length > 256) {
       return response.status(400).json({ code: "INVALID_INPUT" });
     }
+    // A vaga é reservada antes da senha para que envios paralelos não furem o limite.
+    const accountKey = `${request.ip} ${normalized}`;
+    const accountRetry = accountLimit(accountKey);
+    if (accountRetry) {
+      ipLimit.release(request.ip);
+      return limited(accountRetry);
+    }
     const { rows: [account] } = await pool.query(
       "SELECT id, email, name, role, password_hash FROM users WHERE email = $1", [normalized],
     );
     const valid = await verifyPassword(password, account?.password_hash ?? invalidHash);
     if (!account || !valid) return response.status(401).json({ code: "INVALID_CREDENTIALS" });
+    accountLimit.release(accountKey);
+    ipLimit.release(request.ip);
 
     const token = randomBytes(32).toString("hex");
     const previous = sessionToken(request);
@@ -131,6 +148,7 @@ export function createApp(pool, { log } = {}) {
   app.use((error, _request, response, _next) => {
     if (response.headersSent) return _next(error);
     const status = error.status === 400 || error.status === 413 ? error.status : 500;
+    if (status === 500) response.locals.error = errorSummary(error);
     response.status(status).json({ code: status === 500 ? "UNAVAILABLE" : "INVALID_INPUT" });
   });
   return app;

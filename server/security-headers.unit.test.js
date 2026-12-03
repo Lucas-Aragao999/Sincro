@@ -47,4 +47,8 @@ test("I02/I20: falha do banco mantém a resposta genérica e correlacionada", as
     [500, login.headers.get("x-request-id")],
   ]);
   assert.doesNotMatch(JSON.stringify(entries), /mensagem interna|aluno@sincro|senha fictícia/);
+  for (const { error } of entries) {
+    assert.equal(error.name, "Error");
+    assert.match(error.stack[0], /^at /);
+  }
 });
