@@ -1,6 +1,45 @@
 # Sincro
 
-Organizador acadêmico para alunos e professores. A API usa Express e PostgreSQL para login, turmas, atividades e entregas. As hospedagens estáticas (GitHub Pages e Vercel) rodam uma demonstração sem banco, com os dados salvos no navegador.
+[Repositório do Sincro no GitHub](https://github.com/Lucas-Aragao999/Sincro)
+
+## Integrantes
+
+Preenchimento pendente dos nomes completos e RMs dos integrantes da equipe.
+
+## Descrição do projeto
+
+O Sincro é um organizador acadêmico desenvolvido para a Etec Bento Quirino. O projeto surgiu da necessidade de reunir, em um só lugar, as orientações das atividades, os prazos e o acompanhamento das entregas de cada turma. Professores criam turmas, publicam atividades e consultam as respostas. Alunos ingressam por código, acompanham a agenda e enviam suas entregas em texto.
+
+## Objetivos
+
+- Facilitar a consulta de atividades e prazos por turma para que os alunos identifiquem o que precisam entregar.
+- Registrar as entregas e seus horários para que os alunos possam confirmar o envio e os professores possam acompanhar as respostas.
+- Restringir o acesso conforme o perfil e o vínculo com a turma, preservando a privacidade das entregas.
+
+## Metodologia
+
+A equipe revisou o protótipo e definiu os fluxos prioritários de alunos e professores. O desenvolvimento avançou por etapas, do login e da matrícula à publicação de atividades, à agenda e às entregas. A validação usou dados fictícios, testes unitários, testes de integração com PostgreSQL e testes de ponta a ponta no navegador, em desktop e celular.
+
+## Tecnologias utilizadas
+
+| Tecnologia | Uso no projeto |
+| --- | --- |
+| React, React Router, Vite e CSS | Interface, navegação e build do frontend. |
+| Node.js e Express | API HTTP para autenticação, turmas, atividades e entregas. |
+| PostgreSQL | Banco de dados relacional que armazena contas, sessões, turmas, matrículas, atividades e entregas. O esquema evolui por migrações SQL e a API se conecta pelo driver `pg`. O banco roda localmente em Docker e também foi usado na Neon durante a integração. |
+| Docker Compose e Playwright | Ambiente local com aplicação e banco, e testes automatizados do fluxo no navegador. |
+| Codex (OpenAI) | Assistente de IA usado durante o planejamento, a implementação e a revisão do código e da documentação. A aplicação funciona sem serviço de IA. |
+
+A versão integrada usa a API e o PostgreSQL. A demonstração estática para GitHub Pages e Vercel armazena dados fictícios no navegador.
+
+## Aplicação online e ambiente de implementação
+
+| Ambiente | Execução e infraestrutura | Serviços e integrações |
+| --- | --- | --- |
+| Demonstração online | A Vercel hospeda o frontend estático. O Vite gera os arquivos de produção e o navegador executa a interface em JavaScript, React e CSS. | A demonstração usa contas fictícias e armazena os dados no navegador. O fluxo de avaliação roda inteiramente no navegador. |
+| Ambiente integrado local | O Docker Compose executa a aplicação em Node.js 24 com Express e o PostgreSQL 17 em contêineres separados. A API serve o frontend e escuta em `127.0.0.1:34781`. O PostgreSQL usa a rede interna do Compose e um volume persistente. | O driver `pg` conecta a API ao PostgreSQL. A Neon foi usada durante a integração e é opcional para a execução local. |
+
+Para avaliar a demonstração, use as [contas fictícias](#demonstração-do-frontend) no mesmo navegador e endereço. Entre como professor, crie uma turma e publique uma atividade. Depois, entre como aluno, use o código da turma, consulte a agenda e envie uma resposta. Volte à conta do professor para conferir a entrega.
 
 ## Rodar localmente
 
