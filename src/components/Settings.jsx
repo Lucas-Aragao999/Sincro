@@ -1,187 +1,84 @@
+// Reúne as preferências deste navegador, a troca de senha e a sessão atual.
 import { useState } from "react";
-import AppShell from "./layout/AppShell";
-import Topbar from "./layout/Topbar";
-import { IconUser, IconBell, IconSettings, IconLock } from "./layout/icons";
-import "../assets/Settings.css";
+import { staticDemo } from "../lib/demo";
 
-const TABS = [
-  { key: "conta", label: "Conta", icon: <IconUser /> },
-  { key: "notificacoes", label: "Notificações", icon: <IconBell /> },
-  { key: "preferencias", label: "Preferências", icon: <IconSettings /> },
-  { key: "privacidade", label: "Privacidade", icon: <IconLock /> },
-];
+const failures = {
+  WRONG_PASSWORD: "A senha atual está incorreta.",
+  DEMO_ACCOUNT: "As contas de demonstração não podem trocar a senha.",
+  RATE_LIMITED: "Muitas tentativas. Aguarde um minuto e tente novamente.",
+  INVALID_INPUT: "A nova senha precisa ter de 8 a 256 caracteres e ser diferente da atual.",
+};
 
-function Toggle({ checked, onChange }) {
-  return (
-    <button
-      className={`st-toggle ${checked ? "on" : ""}`}
-      onClick={() => onChange(!checked)}
-      type="button"
-    >
-      <span className="st-toggle-knob" />
-    </button>
-  );
+// Confere os campos no navegador antes de enviar e mostra o retorno da API.
+function PasswordForm({ changePassword }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.currentTarget;
+    const { current, next, confirm } = form.elements;
+    const invalid = !current.value ? [current, "Informe a senha atual."]
+      : next.value.length < 8 ? [next, "A nova senha precisa ter pelo menos 8 caracteres."]
+      : next.value === current.value ? [next, "A nova senha precisa ser diferente da atual."]
+      : next.value !== confirm.value ? [confirm, "A confirmação não confere com a nova senha."]
+      : null;
+    setDone(false);
+    if (invalid) {
+      setError(invalid[1]);
+      invalid[0].focus();
+      return;
+    }
+    setError("");
+    setBusy(true);
+    try {
+      const result = await changePassword({ current: current.value, next: next.value });
+      if (result.status === 204) {
+        form.reset();
+        setDone(true);
+      } else if (result.status !== 401) {
+        setError(failures[result.code] ?? "Não foi possível trocar a senha. Tente novamente.");
+      }
+    } catch {
+      setError("Não foi possível trocar a senha. Tente novamente.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const describedBy = error ? "sc-password-error" : undefined;
+  return <form className="sc-password-form" noValidate onSubmit={submit} aria-busy={busy} onChange={() => { setError(""); setDone(false); }}>
+    <label>Senha atual<input name="current" type="password" autoComplete="current-password" maxLength={256} required readOnly={busy} aria-describedby={describedBy} /></label>
+    <label>Nova senha<input name="next" type="password" autoComplete="new-password" minLength={8} maxLength={256} required readOnly={busy} aria-describedby={describedBy} /></label>
+    <label>Confirme a nova senha<input name="confirm" type="password" autoComplete="new-password" maxLength={256} required readOnly={busy} aria-describedby={describedBy} /></label>
+    {error && <p id="sc-password-error" role="alert">{error}</p>}
+    {done && <p role="status">Senha alterada. As outras sessões desta conta foram encerradas.</p>}
+    <button disabled={busy}>{busy ? "Salvando…" : "Trocar senha"}</button>
+  </form>;
 }
 
-export default function Settings() {
-  const [tab, setTab] = useState("conta");
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [pushNotifications, setPushNotifications] = useState(false);
-  const [profileVisible, setProfileVisible] = useState(true);
-  const [shareProgress, setShareProgress] = useState(true);
-  const [language, setLanguage] = useState("pt-BR");
-  const [theme, setTheme] = useState("claro");
-
-  const handleUpdatePassword = () => {
-    if (!currentPassword || !newPassword || newPassword !== confirmPassword) return;
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    alert("Senha atualizada com sucesso!");
-  };
-
-  return (
-    <AppShell>
-      <Topbar placeholder="Buscar..." />
-
-      <div className="lay-content">
-        <h1 className="lay-content-title">Configurações</h1>
-        <p className="lay-content-subtitle" style={{ marginBottom: 24 }}>
-          Gerencie suas preferências de conta e sistema.
-        </p>
-
-        <div className="st-layout">
-          <div className="st-tabs">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                className={`st-tab ${tab === t.key ? "active" : ""}`}
-                onClick={() => setTab(t.key)}
-              >
-                {t.icon} {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="st-panel">
-            {tab === "conta" && (
-              <div className="st-card">
-                <p className="st-card-title">
-                  <IconUser /> Conta
-                </p>
-                <div className="st-field">
-                  <label className="st-label">Email</label>
-                  <input className="st-input" value="usuario@sincro.edu.br" readOnly />
-                  <p className="st-hint">O email está vinculado à sua instituição.</p>
-                </div>
-                <div className="st-field">
-                  <label className="st-label">Senha Atual</label>
-                  <input
-                    className="st-input"
-                    type="password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                  />
-                </div>
-                <div className="st-field-row">
-                  <div className="st-field">
-                    <label className="st-label">Nova Senha</label>
-                    <input
-                      className="st-input"
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                    />
-                  </div>
-                  <div className="st-field">
-                    <label className="st-label">Confirmar Nova Senha</label>
-                    <input
-                      className="st-input"
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                    />
-                  </div>
-                </div>
-                <button className="st-btn-primary" onClick={handleUpdatePassword}>
-                  Atualizar Senha
-                </button>
-              </div>
-            )}
-
-            {tab === "notificacoes" && (
-              <div className="st-card">
-                <p className="st-card-title">
-                  <IconBell /> Notificações
-                </p>
-                <div className="st-toggle-row">
-                  <div>
-                    <p className="st-toggle-label">Notificações por Email</p>
-                    <p className="st-hint">Receba resumos diários e alertas de prazos no seu email.</p>
-                  </div>
-                  <Toggle checked={emailNotifications} onChange={setEmailNotifications} />
-                </div>
-                <div className="st-toggle-row">
-                  <div>
-                    <p className="st-toggle-label">Notificações Push</p>
-                    <p className="st-hint">Alertas em tempo real no navegador para novas atividades.</p>
-                  </div>
-                  <Toggle checked={pushNotifications} onChange={setPushNotifications} />
-                </div>
-              </div>
-            )}
-
-            {tab === "preferencias" && (
-              <div className="st-card">
-                <p className="st-card-title">
-                  <IconSettings /> Preferências de Sistema
-                </p>
-                <div className="st-field">
-                  <label className="st-label">Idioma</label>
-                  <select className="st-input" value={language} onChange={(e) => setLanguage(e.target.value)}>
-                    <option value="pt-BR">Português (Brasil)</option>
-                    <option value="en-US">English (US)</option>
-                    <option value="es-ES">Español</option>
-                  </select>
-                </div>
-                <div className="st-field">
-                  <label className="st-label">Tema</label>
-                  <select className="st-input" value={theme} onChange={(e) => setTheme(e.target.value)}>
-                    <option value="claro">Claro</option>
-                    <option value="escuro">Escuro</option>
-                    <option value="sistema">Automático (sistema)</option>
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {tab === "privacidade" && (
-              <div className="st-card">
-                <p className="st-card-title">
-                  <IconLock /> Privacidade
-                </p>
-                <div className="st-toggle-row">
-                  <div>
-                    <p className="st-toggle-label">Perfil visível para colegas de turma</p>
-                    <p className="st-hint">Outros alunos podem ver seu nome e turmas em comum.</p>
-                  </div>
-                  <Toggle checked={profileVisible} onChange={setProfileVisible} />
-                </div>
-                <div className="st-toggle-row">
-                  <div>
-                    <p className="st-toggle-label">Compartilhar progresso com professores</p>
-                    <p className="st-hint">Professores podem ver suas estatísticas de desempenho.</p>
-                  </div>
-                  <Toggle checked={shareProgress} onChange={setShareProgress} />
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+export default function Settings({ theme, setTheme, email, logout, changePassword }) {
+  return <>
+    <div className="sc-heading"><h1>Configurações</h1></div>
+    <section className="sc-card sc-account">
+      <h2>Preferências e sessão</h2>
+      <div className="sc-theme-setting">
+        <div><h3 id="sc-theme-label">Modo escuro</h3><p>Ajusta a aparência do Sincro neste navegador.</p></div>
+        <button type="button" role="switch" aria-labelledby="sc-theme-label" aria-checked={theme === "dark"} className="sc-theme-switch" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}><span /></button>
       </div>
-    </AppShell>
-  );
+      <dl><dt>Idioma</dt><dd>Português (Brasil)</dd><dt>Fuso horário</dt><dd>São Paulo</dd></dl>
+      <h3>Sessão</h3>
+      <p>{email}</p>
+      <button className="sc-quiet" onClick={logout}>Sair da conta</button>
+    </section>
+    <section className="sc-card sc-account" aria-labelledby="sc-password-title">
+      <h2 id="sc-password-title">Trocar senha</h2>
+      <p>Use pelo menos 8 caracteres. As outras sessões abertas com esta conta serão encerradas.</p>
+      <PasswordForm changePassword={changePassword} />
+    </section>
+    {staticDemo && <section className="sc-card sc-account"><h2>Demonstração</h2><p>Os dados de teste são salvos neste navegador.</p></section>}
+    <section className="sc-card sc-account"><h2>Sobre</h2><p>Sincro · Etec Bento Quirino</p></section>
+  </>;
 }

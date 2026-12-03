@@ -6,7 +6,6 @@ RUN npm ci
 FROM dependencies AS build
 COPY src ./src
 COPY public ./public
-COPY DEV/docs/initialDocs/Sincro ./DEV/docs/initialDocs/Sincro
 COPY vite.config.js index.html ./
 RUN npm run build
 
