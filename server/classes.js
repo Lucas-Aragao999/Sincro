@@ -1,6 +1,6 @@
 // Define a listagem, a criação e a matrícula com escopo por perfil.
-import { randomBytes } from "node:crypto";
 import { activityDeadline, activityStatus, requiredText } from "./activity-rules.js";
+import { generateClassCode, normalizeClassCode } from "./class-code.js";
 import { createRateLimit } from "./rate-limit.js";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
@@ -58,7 +58,7 @@ export function registerClasses(app, pool) {
     if (role !== "aluno") return response.status(403).json({ code: "FORBIDDEN" });
     const { rows: activities } = await pool.query(
       `SELECT a.id, c.id AS "classId", c.name AS "className", a.title, a.deadline,
-         d.activity_id IS NOT NULL AS delivered
+         d.created_at AS "deliveredAt"
        FROM class_memberships m JOIN classes c ON c.id = m.class_id
        JOIN activities a ON a.class_id = c.id
        LEFT JOIN deliveries d ON d.activity_id = a.id AND d.student_id = m.student_id
@@ -66,8 +66,8 @@ export function registerClasses(app, pool) {
       [id],
     );
     const now = Date.now();
-    response.json({ activities: activities.map(({ delivered, ...activity }) => ({
-      ...activity, status: activityStatus(activity.deadline, delivered, now),
+    response.json({ activities: activities.map(({ deliveredAt, ...activity }) => ({
+      ...activity, status: activityStatus(activity.deadline, deliveredAt, now),
     })) });
   });
 
@@ -96,12 +96,18 @@ export function registerClasses(app, pool) {
     if (role !== "professor") return response.status(403).json({ code: "FORBIDDEN" });
     const name = requiredText(request.body?.name, 120);
     if (!name) return response.status(400).json({ code: "INVALID_INPUT" });
-    const code = randomBytes(8).toString("hex").toUpperCase();
-    const { rows: [group] } = await pool.query(
-      "INSERT INTO classes (owner_id, name, code) VALUES ($1, $2, $3) RETURNING id, name, code",
-      [id, name, code],
-    );
-    response.status(201).json({ class: { ...group, members: [] } });
+    // Com 31^8 combinações a colisão é rara; ao ocorrer, sorteia outro código.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const { rows: [group] } = await pool.query(
+          "INSERT INTO classes (owner_id, name, code) VALUES ($1, $2, $3) RETURNING id, name, code",
+          [id, name, generateClassCode()],
+        );
+        return response.status(201).json({ class: { ...group, members: [], memberNames: {} } });
+      } catch (error) {
+        if (error.code !== "23505" || attempt >= 4) throw error;
+      }
+    }
   });
 
   app.post("/api/classes/join", async (request, response) => {
@@ -109,8 +115,8 @@ export function registerClasses(app, pool) {
     if (role !== "aluno") return response.status(403).json({ code: "FORBIDDEN" });
     const retryAfter = joinLimit(id);
     if (retryAfter) return response.set("Retry-After", String(retryAfter)).status(429).json({ code: "RATE_LIMITED" });
-    const code = typeof request.body?.code === "string" ? request.body.code.trim().toUpperCase() : "";
-    if (!/^[A-F0-9]{16}$/.test(code)) return response.status(404).json({ code: "INVALID_CODE" });
+    const code = normalizeClassCode(request.body?.code);
+    if (!code) return response.status(404).json({ code: "INVALID_CODE" });
     const { rows: [group] } = await pool.query(
       `WITH target AS (SELECT c.id, c.name, u.name AS "teacherName" FROM classes c
                        JOIN users u ON u.id = c.owner_id WHERE c.code = $1),

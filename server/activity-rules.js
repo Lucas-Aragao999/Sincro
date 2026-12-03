@@ -17,7 +17,8 @@ export function activityDeadline(date, time) {
 }
 
 // Usa um mesmo instante de referência para todos os itens da agenda.
-export function activityStatus(deadline, delivered, now) {
-  if (delivered) return "Entregue";
-  return new Date(deadline).getTime() < now ? "Atrasada" : "Pendente";
+export function activityStatus(deadline, deliveredAt, now) {
+  const due = new Date(deadline).getTime();
+  if (deliveredAt) return new Date(deliveredAt).getTime() > due ? "Entregue com atraso" : "Entregue";
+  return due < now ? "Atrasada" : "Pendente";
 }

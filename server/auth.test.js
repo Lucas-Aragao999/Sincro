@@ -80,6 +80,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   const created = await classes(1, "", { name: "Turma de integração" });
   assert.equal(created.status, 201);
   const group = (await created.json()).class;
+  assert.match(group.code, /^[A-HJKMNP-Z2-9]{8}$/);
   const activity = {
     id: randomUUID(),
     title: "Atividade de integração",
@@ -101,7 +102,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
   assert.deepEqual(beforeEnrollment.activities, []);
   assert.equal((await classes(1, "/join", { code: group.code })).status, 403);
   assert.equal((await classes(0, "/join", { code: "0000000000000000" })).status, 404);
-  const enrollment = await Promise.all([classes(0, "/join", { code: group.code.toLowerCase() }), classes(0, "/join", { code: group.code })]);
+  const enrollment = await Promise.all([classes(0, "/join", { code: `${group.code.slice(0, 4)}-${group.code.slice(4)}`.toLowerCase() }), classes(0, "/join", { code: group.code })]);
   assert.deepEqual(enrollment.map((result) => result.status).sort(), [201, 409]);
   const enrolledCatalog = await (await classes(0)).json();
   const [studentClass] = enrolledCatalog.classes;
@@ -152,7 +153,7 @@ test("login, sessão persistida, expiração e logout", async (context) => {
     [emails[0]]: { createdAt: delivery.createdAt },
   });
   assert.deepEqual((await (await classes(3, activityPath)).json()).activity.deliveries, {});
-  for (const [profile, status] of [[0, "Entregue"], [3, "Atrasada"]]) {
+  for (const [profile, status] of [[0, "Entregue com atraso"], [3, "Atrasada"]]) {
     const agenda = await (await classes(profile, "/agenda")).json();
     assert.deepEqual(agenda.activities.map((entry) => [entry.id, entry.className, entry.status]), [[activity.id, group.name, status]]);
     assert.equal(agenda.activities[0].deliveries, undefined);

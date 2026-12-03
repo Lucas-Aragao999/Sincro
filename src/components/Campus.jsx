@@ -1,5 +1,5 @@
 ﻿// Controla a sessão, o catálogo autorizado e as rotas do aplicativo.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import "../assets/Campus.css";
 import { authRequest, classRequest } from "../lib/api";
@@ -53,20 +53,45 @@ export default function Campus() {
   const teacher = user?.role === "professor";
   const [catalog, setCatalog] = useState(null);
   const [catalogCheck, setCatalogCheck] = useState(0);
+  const lastLoad = useRef(0);
+  const background = useRef(false);
   useEffect(() => {
     if (!email) return;
     const controller = new AbortController();
+    // Uma atualização em segundo plano que falha mantém os dados já exibidos.
+    const quiet = background.current;
+    background.current = false;
     classRequest(teacher ? "?summary=1" : "", undefined, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
         if (result.status === 401) setSession({ code: result.code });
-        else setCatalog({ email, classes: result.classes ?? null, activities: result.activities ?? [], error: result.status !== 200 });
+        else if (result.status === 200) {
+          lastLoad.current = Date.now();
+          setCatalog({ email, classes: result.classes, activities: result.activities, error: false });
+        } else if (!quiet) setCatalog({ email, classes: result.classes ?? null, activities: result.activities ?? [], error: true });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setCatalog({ email, classes: null, error: true });
+        if (!controller.signal.aborted && !quiet) setCatalog({ email, classes: null, error: true });
       });
     return () => controller.abort();
   }, [email, teacher, catalogCheck]);
+  // Traz atividades e entregas novas quando a aba volta ao foco e periodicamente enquanto visível.
+  useEffect(() => {
+    if (!email) return;
+    function refresh() {
+      if (document.visibilityState !== "visible" || Date.now() - lastLoad.current < 30_000) return;
+      background.current = true;
+      setCatalogCheck((count) => count + 1);
+    }
+    const timer = window.setInterval(refresh, 120_000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [email]);
   useEffect(() => {
     if (!session?.expiresAt) return;
     const timer = window.setTimeout(() => setSession({ code: "SESSION_EXPIRED" }), Math.max(0, Date.parse(session.expiresAt) - Date.now()));

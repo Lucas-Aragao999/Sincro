@@ -363,6 +363,7 @@ body,.sc-app,.sc-landing,.sc-login {
 .sc-status {font-weight:650;background:var(--pending);color:var(--pending-ink);white-space:nowrap}
 .sc-status[data-status="Atrasada"],.sc-activity-deadline .sc-activity-late {background:var(--late);color:var(--late-ink)}
 .sc-status[data-status="Entregue"] {background:var(--done);color:var(--done-ink)}
+.sc-status[data-status="Entregue com atraso"] {background:var(--pending);color:var(--pending-ink)}
 .sc-app [role="alert"],.sc-login [role="alert"] {color:var(--late-ink)}
 .sc-publish-layout .sc-publish-error,.sc-login-main .sc-login-error {background:var(--late);color:var(--late-ink);border-color:var(--line)}
 .sc-app [aria-invalid="true"],.sc-login input[aria-invalid="true"] {border-color:var(--late-ink)}

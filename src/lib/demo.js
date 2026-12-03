@@ -14,6 +14,9 @@ const fallback = {
 };
 
 const reply = (status, body = {}) => ({ ...body, status });
+// Segue o formato de server/class-code.js: 8 caracteres sem 0, O, 1, I e L.
+const codeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const classCode = () => Array.from(crypto.getRandomValues(new Uint32Array(8)), (value) => codeAlphabet[value % codeAlphabet.length]).join("");
 const text = (value, limit) => typeof value === "string" && value.trim() && value.trim().length <= limit ? value.trim() : null;
 
 // Lê os dados salvos neste navegador ou começa pela turma de exemplo.
@@ -75,13 +78,13 @@ function classes(user, method, [classId, section, activityId, action], body = {}
     const name = text(body.name, 120);
     if (!name) return reply(400, { code: "INVALID_INPUT" });
     const id = crypto.randomUUID();
-    const group = { id, name, code: id.slice(0, 8).toUpperCase(), members: [] };
+    const group = { id, name, code: classCode(), members: [] };
     return save({ ...data, classes: [...data.classes, group] }, 201, { class: { ...group, memberNames: {} } });
   }
 
   if (classId === "join" && method === "POST") {
     if (teacher) return reply(403, { code: "FORBIDDEN" });
-    const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+    const code = typeof body.code === "string" ? body.code.replace(/[\s-]/g, "").toUpperCase() : "";
     const found = data.classes.find((group) => group.code === code);
     if (!found) return reply(404, { code: "INVALID_CODE" });
     const summary = { class: { id: found.id, name: found.name, teacherName } };
