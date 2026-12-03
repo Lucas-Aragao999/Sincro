@@ -11,8 +11,3 @@
 !server/**
 !db/
 !db/**
-!DEV/
-!DEV/docs/
-!DEV/docs/initialDocs/
-!DEV/docs/initialDocs/Sincro/
-!DEV/docs/initialDocs/Sincro/**

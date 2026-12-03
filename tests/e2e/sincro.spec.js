@@ -163,3 +163,45 @@ test("E18/E20/Q02: demonstração estática, tema persistente e auditoria automa
   await expect(page.getByRole("switch", { name: "Modo escuro" })).toBeChecked();
   expect(calls).toEqual([]);
 });
+
+test("E21: demonstração estática cobre turma, publicação, ingresso e entrega", async ({ page }) => {
+  const demo = "http://127.0.0.1:34784";
+  const logout = async () => {
+    await page.getByRole("button", { name: "Sair", exact: true }).last().click();
+    await expect(page).toHaveURL(/login$/);
+  };
+  await login(page, demo + "/login", "professor");
+  await page.getByRole("button", { name: "Criar turma", exact: true }).first().click();
+  await page.getByLabel("Nome da turma").fill("Turma da demonstração");
+  await page.getByRole("dialog").getByRole("button", { name: "Criar turma", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Turma criada" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  const code = await page.locator(".sc-class-code strong").innerText();
+  await page.getByRole("link", { name: "Nova atividade" }).click();
+  await page.getByLabel("Título", { exact: true }).fill("Resumo da aula");
+  await page.getByLabel("Instruções", { exact: true }).fill("Escreva um resumo.");
+  await page.getByLabel("Data de entrega", { exact: true }).fill("2099-01-01");
+  await page.getByLabel("Horário de entrega", { exact: true }).fill("10:00");
+  await page.getByRole("button", { name: "Publicar atividade" }).click();
+  await expect(page.getByRole("link", { name: /Resumo da aula/ })).toBeVisible();
+  await logout();
+
+  await login(page, demo + "/login", "aluno");
+  await page.getByRole("button", { name: "Entrar em turma", exact: true }).first().click();
+  await page.getByLabel("Código da turma").fill(code.toLowerCase());
+  await page.getByRole("button", { name: "Confirmar ingresso" }).click();
+  await expect(page.getByRole("status")).toContainText("Turma da demonstração");
+  await page.getByRole("link", { name: /Resumo da aula/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Resumo da aula" })).toBeVisible();
+  await expect(page.locator(".sc-activity-header .sc-status")).toHaveText("Pendente");
+  await page.getByLabel("Texto da entrega").fill("Resumo enviado na demonstração.");
+  await page.getByRole("button", { name: "Enviar entrega" }).click();
+  await expect(page.locator(".sc-activity-header .sc-status")).toHaveText("Entregue");
+  const activity = page.url();
+  await logout();
+
+  await login(page, demo + "/login", "professor");
+  await page.goto(activity);
+  await page.getByRole("button", { name: "Ver entrega de Marina Oliveira" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Resumo enviado na demonstração.");
+});
