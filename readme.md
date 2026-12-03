@@ -205,7 +205,7 @@ npm.cmd run dev:api
 
 Em outro terminal, rode `npm.cmd run dev` e abra `http://127.0.0.1:5173`. Use `aluno@sincro.test` ou `professor@sincro.test` com a senha fictícia `sincro-demo`.
 
-Para servir o build, execute `npm.cmd run build` e `npm.cmd start` com `DATABASE_URL`. O servidor redireciona `/` para `/Sincro/` e atende a API em `/api`. Em produção, defina `NODE_ENV=production` e `APP_ORIGIN` com a origem HTTPS pública, sem barra final. Reserve o seed e `VITE_SINCRO_DEMO=true` para ambientes de demonstração. O workflow do GitHub Pages publica a variante estática com contas fictícias no navegador.
+Para servir o build, execute `npm.cmd run build` e `npm.cmd start` com `DATABASE_URL`. O servidor redireciona `/` para `/Sincro/` e atende a API em `/api`. Em produção, defina `NODE_ENV=production` e `APP_ORIGIN` com a origem HTTPS pública, sem barra final. Atrás de um proxy reverso, defina também `TRUST_PROXY` com o número de proxies (em geral `1`), para o limite de login enxergar o IP de cada cliente. O login aceita 10 falhas por minuto para cada par de IP e e-mail, com teto de 100 por IP. Reserve o seed e `VITE_SINCRO_DEMO=true` para ambientes de demonstração. O workflow do GitHub Pages publica a variante estática com contas fictícias no navegador.
 
 ### Docker local
 
@@ -215,7 +215,7 @@ O PostgreSQL usa a rede interna e um volume local. `docker compose down` para os
 
 Para rodar a suíte de integração no banco local, execute `docker compose exec -T -e APP_ORIGIN= app node --test server/auth.test.js`. O teste cria contas temporárias e remove os registros ao terminar.
 
-Os testes de regras e logs rodam com `npm run test:unit`. Os logs da API usam JSON com `requestId`, método HTTP, status e duração em milissegundos. Use o cabeçalho `X-Request-Id` da resposta para localizar a entrada em `docker compose logs app`.
+Os testes de regras e logs rodam com `npm run test:unit`. Os logs da API usam JSON com `requestId`, método HTTP, status e duração em milissegundos. Falhas incluem `error` com tipo, código e linhas do stack, sem a mensagem. Use o cabeçalho `X-Request-Id` da resposta para localizar a entrada em `docker compose logs app`.
 
 ### Testes de ponta a ponta
 

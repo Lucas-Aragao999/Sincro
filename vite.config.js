@@ -5,5 +5,6 @@ import react from '@vitejs/plugin-react'
 export default defineConfig(({ mode }) => ({
   base: mode === 'production' || mode === 'pages' ? '/Sincro/' : '/',
   plugins: [react()],
-  server: { proxy: { '/api': process.env.SINCRO_API_TARGET || 'http://127.0.0.1:3000' } },
+  // O Host original é preservado porque a API o compara com o Origin.
+  server: { proxy: { '/api': { target: process.env.SINCRO_API_TARGET || 'http://127.0.0.1:3000', changeOrigin: false } } },
 }))

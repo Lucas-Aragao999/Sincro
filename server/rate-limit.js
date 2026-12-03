@@ -4,7 +4,7 @@
 export function createRateLimit({ limit = 10, windowMs = 60_000, maxKeys = 10_000 } = {}) {
   const attempts = new Map();
   let resetAt = 0;
-  return (key, now = Date.now()) => {
+  function attempt(key, now = Date.now()) {
     if (now >= resetAt) {
       attempts.clear();
       resetAt = now + windowMs;
@@ -15,5 +15,12 @@ export function createRateLimit({ limit = 10, windowMs = 60_000, maxKeys = 10_00
     }
     attempts.set(key, count + 1);
     return 0;
+  }
+  // Devolve a vaga de uma tentativa que não deve contar, como um login correto.
+  attempt.release = (key) => {
+    const count = attempts.get(key);
+    if (count > 1) attempts.set(key, count - 1);
+    else attempts.delete(key);
   };
+  return attempt;
 }
