@@ -224,13 +224,14 @@ test("E22: o painel do aluno traz atividades novas ao voltar para a aba", async 
     await expect(page.getByRole("link", { name: new RegExp(`${group.name}.*0 atividade`) })).toBeVisible();
 
     const published = await api(`/${group.id}/activities`, {
-      id: randomUUID(), title: "Leitura nova", instructions: "Leia o capítulo.", date: "2099-01-01", time: "10:00",
+      id: randomUUID(), title: `Leitura ${group.name}`, instructions: "Leia o capítulo.", date: "2099-01-01", time: "10:00",
     });
     expect(published.status()).toBe(201);
     await page.clock.fastForward("00:31");
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(page.getByRole("link", { name: new RegExp(`${group.name}.*1 atividade`) })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Leitura nova/ })).toBeVisible();
+    await page.getByRole("link", { name: new RegExp(`${group.name}.*1 atividade`) }).click();
+    await expect(page.getByRole("link", { name: new RegExp(`Leitura ${group.name}`) })).toBeVisible();
   } finally {
     await teacher.close();
   }
