@@ -55,6 +55,10 @@ function auth(action, body = {}) {
     sessionStorage.removeItem(userKey);
     return reply(204);
   }
+  if (action === "password") {
+    // As duas contas fictícias são públicas, como no servidor.
+    return accounts[sessionStorage.getItem(userKey)] ? reply(403, { code: "DEMO_ACCOUNT" }) : reply(401, { code: "NO_SESSION" });
+  }
   const email = action === "login" ? body.email : sessionStorage.getItem(userKey);
   if (!accounts[email] || (action === "login" && body.password !== "sincro-demo")) {
     return reply(401, { code: action === "login" ? "INVALID_CREDENTIALS" : "NO_SESSION" });
@@ -95,7 +99,30 @@ function classes(user, method, [classId, section, activityId, action], body = {}
 
   const visible = visibleTo(data, user);
   const group = visible.classes.find((item) => item.id === classId);
-  if (!group || (section && section !== "activities")) return reply(404, { code: "NOT_FOUND" });
+  if (!group || (section && !["activities", "members"].includes(section))) return reply(404, { code: "NOT_FOUND" });
+
+  if (!section && (method === "PATCH" || method === "DELETE")) {
+    if (!teacher) return reply(403, { code: "FORBIDDEN" });
+    if (method === "DELETE") {
+      return save({
+        classes: data.classes.filter((item) => item.id !== classId),
+        activities: data.activities.filter((item) => item.classId !== classId),
+      }, 204);
+    }
+    const name = text(body.name, 120);
+    if (!name) return reply(400, { code: "INVALID_INPUT" });
+    const next = data.classes.map((item) => item.id === classId ? { ...item, name } : item);
+    return save({ ...data, classes: next }, 200, { class: { id: classId, name } });
+  }
+
+  if (section === "members") {
+    if (method !== "DELETE") return reply(404, { code: "NOT_FOUND" });
+    if (!teacher) return reply(403, { code: "FORBIDDEN" });
+    const member = decodeURIComponent(activityId ?? "").toLowerCase();
+    if (!group.members.includes(member)) return reply(404, { code: "NOT_FOUND" });
+    const next = data.classes.map((item) => item.id === classId ? { ...item, members: item.members.filter((entry) => entry !== member) } : item);
+    return save({ ...data, classes: next }, 204);
+  }
 
   if (!activityId && method === "POST") {
     if (!teacher) return reply(403, { code: "FORBIDDEN" });
@@ -112,6 +139,16 @@ function classes(user, method, [classId, section, activityId, action], body = {}
   const activity = visible.activities.find((item) => item.id === activityId && item.classId === classId);
   if (!activity) return reply(404, { code: "NOT_FOUND" });
   if (!action && method === "GET") return reply(200, { class: group, activity });
+  if (!action && (method === "PATCH" || method === "DELETE")) {
+    if (!teacher) return reply(403, { code: "FORBIDDEN" });
+    if (method === "DELETE") return save({ ...data, activities: data.activities.filter((item) => item.id !== activityId) }, 204);
+    const title = text(body.title, 120);
+    const instructions = text(body.instructions, 5000);
+    if (!title || !instructions || !body.date || !body.time) return reply(400, { code: "INVALID_INPUT" });
+    const changes = { title, instructions, deadline: new Date(`${body.date}T${body.time}:00-03:00`).toISOString() };
+    const next = data.activities.map((item) => item.id === activityId ? { ...item, ...changes } : item);
+    return save({ ...data, activities: next }, 200, { activity: { id: activityId, classId, ...changes } });
+  }
   if (action !== "delivery" || method !== "POST") return reply(404, { code: "NOT_FOUND" });
   if (teacher) return reply(403, { code: "FORBIDDEN" });
   const delivered = activity.deliveries[user.email];

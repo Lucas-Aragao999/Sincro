@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import "../assets/Campus.css";
-import { authRequest, classRequest } from "../lib/api";
+import { apiRequest, authRequest, classChange, classRequest } from "../lib/api";
 import Activity from "./Activity";
 import AgendaView from "./AgendaView";
 import ClassPage from "./ClassPage";
@@ -147,6 +147,50 @@ export default function Campus() {
     return result;
   }
 
+  // Envia a alteração e só a aplica ao catálogo depois da confirmação.
+  async function change(method, path, values, apply) {
+    const result = await classChange(method, path, values);
+    if (result.status === 401) setSession({ code: result.code });
+    else if (result.status === 200 || result.status === 204) {
+      setCatalog((current) => current?.email === email && current.classes ? apply(current, result) : current);
+    }
+    return result;
+  }
+
+  const byName = (first, second) => first.name.localeCompare(second.name, "pt-BR");
+  const byDeadline = (first, second) => first.deadline.localeCompare(second.deadline);
+  const withoutMember = (deliveries = {}, member) => Object.fromEntries(Object.entries(deliveries).filter(([key]) => key !== member));
+
+  const renameClass = (classId, name) => change("PATCH", `/${classId}`, { name }, (current, result) => ({
+    ...current,
+    classes: current.classes.map((group) => group.id === classId ? { ...group, name: result.class.name } : group).sort(byName),
+  }));
+  const deleteClass = (classId) => change("DELETE", `/${classId}`, undefined, (current) => ({
+    ...current,
+    classes: current.classes.filter((group) => group.id !== classId),
+    activities: current.activities.filter((item) => item.classId !== classId),
+  }));
+  const removeMember = (classId, member) => change("DELETE", `/${classId}/members/${encodeURIComponent(member)}`, undefined, (current) => ({
+    ...current,
+    classes: current.classes.map((group) => group.id === classId ? { ...group, members: group.members.filter((entry) => entry !== member) } : group),
+    activities: current.activities.map((item) => item.classId === classId ? { ...item, deliveries: withoutMember(item.deliveries, member) } : item),
+  }));
+  const updateActivity = (classId, activityId, values) => change("PATCH", `/${classId}/activities/${activityId}`, values, (current, result) => ({
+    ...current,
+    activities: current.activities.map((item) => item.id === activityId ? { ...item, ...result.activity } : item).sort(byDeadline),
+  }));
+  const deleteActivity = (classId, activityId) => change("DELETE", `/${classId}/activities/${activityId}`, undefined, (current) => ({
+    ...current,
+    activities: current.activities.filter((item) => item.id !== activityId),
+  }));
+
+  // Troca a senha da conta atual; uma sessão expirada volta para o login.
+  async function changePassword(values) {
+    const result = await apiRequest("/auth/password", values);
+    if (result.status === 401) setSession({ code: result.code });
+    return result;
+  }
+
   // Repete a leitura após erro, preservando o usuário autenticado.
   function retry() {
     setCatalog(null);
@@ -200,7 +244,7 @@ export default function Campus() {
     ? <div className="sc-card"><p role="alert">Não foi possível carregar as turmas.</p><button onClick={retry}>Tentar novamente</button></div>
     : <p className="sc-card" role="status">Carregando turmas…</p>;
   const nav = [[start, "Minhas turmas", grid], teacher ? ["/atividades", "Atividades", file] : ["/agenda", "Minha agenda", calendar], ["/perfil", "Meu perfil", profileIcon], ["/configuracoes", "Configurações", settingsIcon]];
-  const activePath = teacher && /^\/(atividade\/|create-activity$)/.test(location.pathname)
+  const activePath = teacher && /^\/(atividade\/|editar-atividade\/|create-activity$)/.test(location.pathname)
     ? "/atividades"
     : /^\/(turma\/|atividade\/)/.test(location.pathname) ? start : location.pathname;
   const activeLabel = nav.find(([path]) => path === activePath)?.[1] ?? "Seu espaço";
@@ -217,13 +261,14 @@ export default function Campus() {
       <Routes>
         <Route path="/home" element={teacher ? <Navigate to={start} replace /> : <Classes {...classPanel} />} />
         <Route path="/painel-professor" element={teacher ? <Classes {...classPanel} teacher /> : <Message title="Acesso negado" />} />
-        <Route path="/turma/:classId" element={classes ? <ClassPage key={location.pathname} {...{ classes, teacher, activities, email }} /> : catalogNotice} />
+        <Route path="/turma/:classId" element={classes ? <ClassPage key={location.pathname} {...{ classes, teacher, activities, email, renameClass, deleteClass, removeMember }} /> : catalogNotice} />
         <Route path="/create-activity" element={teacher ? classes ? <Publish {...{ classes, saveActivity }} /> : catalogNotice : <Message title="Acesso negado" />} />
+        <Route path="/editar-atividade/:classId/:activityId" element={teacher ? classes ? <Publish key={location.pathname} {...{ classes, activities, updateActivity }} /> : catalogNotice : <Message title="Acesso negado" />} />
         <Route path="/atividades" element={teacher ? classes ? <TeacherActivities {...{ classes, activities }} /> : catalogNotice : <Message title="Acesso negado" />} />
-        <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, saveDelivery, refreshCatalog }} /> : catalogNotice} />
+        <Route path="/atividade/:classId/:activityId" element={classes ? <Activity key={location.pathname} {...{ activities, classes, teacher, email, saveDelivery, refreshCatalog, deleteActivity }} /> : catalogNotice} />
         <Route path="/agenda" element={teacher ? <Message title="Acesso negado" to={start} /> : classes ? <AgendaView {...{ activities, classes, email }} /> : catalogNotice} />
         <Route path="/perfil" element={<Profile {...{ user, teacher, logout }} />} />
-        <Route path="/configuracoes" element={<Settings {...{ theme, setTheme, email, logout }} />} />
+        <Route path="/configuracoes" element={<Settings {...{ theme, setTheme, email, logout, changePassword }} />} />
         <Route path="*" element={<Message title="Página inexistente" to={start} code={404} />} />
       </Routes>
     </main></div></div>;

@@ -9,6 +9,8 @@ import { createRateLimit } from "./rate-limit.js";
 import { errorSummary } from "./error-summary.js";
 
 const cookieName = "sincro_session";
+// As contas do seed têm senha pública; trocá-la bloquearia a demonstração para todos.
+export const demoAccounts = ["aluno@sincro.test", "professor@sincro.test"];
 const invalidHash = await hashPassword(randomBytes(32).toString("hex"));
 const securityHeaders = {
   "X-Content-Type-Options": "nosniff",
@@ -56,7 +58,7 @@ export function createApp(pool, { log } = {}) {
   app.use(["/api/auth", "/api/classes"], (request, response, next) => {
     response.set("Cache-Control", "no-store");
     const expected = origin || `http://${request.get("host")}`;
-    if (request.method === "POST" && request.get("origin") !== expected) {
+    if (!["GET", "HEAD"].includes(request.method) && request.get("origin") !== expected) {
       return response.status(403).json({ code: "INVALID_ORIGIN" });
     }
     next();
@@ -74,10 +76,11 @@ export function createApp(pool, { log } = {}) {
     }
   });
 
+  const limited = (response, seconds) => response.set("Retry-After", String(seconds)).status(429).json({ code: "RATE_LIMITED" });
+
   app.post("/api/auth/login", async (request, response) => {
-    const limited = (seconds) => response.set("Retry-After", String(seconds)).status(429).json({ code: "RATE_LIMITED" });
     const ipRetry = ipLimit(request.ip);
-    if (ipRetry) return limited(ipRetry);
+    if (ipRetry) return limited(response, ipRetry);
 
     const { email, password } = request.body ?? {};
     const normalized = typeof email === "string" ? email.trim().toLowerCase() : "";
@@ -90,7 +93,7 @@ export function createApp(pool, { log } = {}) {
     const accountRetry = accountLimit(accountKey);
     if (accountRetry) {
       ipLimit.release(request.ip);
-      return limited(accountRetry);
+      return limited(response, accountRetry);
     }
     const { rows: [account] } = await pool.query(
       "SELECT id, email, name, role, password_hash FROM users WHERE email = $1", [normalized],
@@ -128,6 +131,33 @@ export function createApp(pool, { log } = {}) {
     const token = sessionToken(request);
     if (token) await pool.query("DELETE FROM sessions WHERE token_hash = $1", [sessionDigest(token)]);
     response.clearCookie(cookieName, legacyCookie).clearCookie(cookieName, cookie).sendStatus(204);
+  });
+
+  // Troca a senha da própria conta e encerra as demais sessões abertas com a senha antiga.
+  app.post("/api/auth/password", async (request, response) => {
+    const token = sessionToken(request);
+    const session = token && await findSession(pool, token);
+    if (!session) return response.status(401).json({ code: token ? "SESSION_EXPIRED" : "NO_SESSION" });
+    if (demoAccounts.includes(session.email)) return response.status(403).json({ code: "DEMO_ACCOUNT" });
+    const { current, next } = request.body ?? {};
+    if (typeof current !== "string" || !current || current.length > 256 ||
+        typeof next !== "string" || next.length < 8 || next.length > 256 || next === current) {
+      return response.status(400).json({ code: "INVALID_INPUT" });
+    }
+    const key = `password ${session.id}`;
+    const retry = accountLimit(key);
+    if (retry) return limited(response, retry);
+    const { rows: [account] } = await pool.query("SELECT password_hash FROM users WHERE id = $1", [session.id]);
+    if (!await verifyPassword(current, account?.password_hash ?? invalidHash)) {
+      return response.status(403).json({ code: "WRONG_PASSWORD" });
+    }
+    accountLimit.release(key);
+    await pool.query(
+      `WITH changed AS (UPDATE users SET password_hash = $2 WHERE id = $1)
+       DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $3`,
+      [session.id, await hashPassword(next), sessionDigest(token)],
+    );
+    response.sendStatus(204);
   });
 
   app.use("/api/classes", async (request, response, next) => {

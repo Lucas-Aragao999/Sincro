@@ -180,4 +180,83 @@ export function registerClasses(app, pool) {
     if (!result) return response.status(404).json({ code: "NOT_FOUND" });
     response.json(result);
   });
+
+  // Libera a gestão apenas ao professor; o dono da turma é conferido em cada consulta.
+  function teacherIds(request, response) {
+    const { id, role } = response.locals.user;
+    if (role !== "professor") {
+      response.status(403).json({ code: "FORBIDDEN" });
+      return null;
+    }
+    const { classId, activityId } = request.params;
+    if (!uuid.test(classId) || (activityId !== undefined && !uuid.test(activityId))) {
+      response.status(404).json({ code: "NOT_FOUND" });
+      return null;
+    }
+    return { ownerId: id, classId, activityId };
+  }
+
+  app.patch("/api/classes/:classId", async (request, response) => {
+    const ids = teacherIds(request, response);
+    if (!ids) return;
+    const name = requiredText(request.body?.name, 120);
+    if (!name) return response.status(400).json({ code: "INVALID_INPUT" });
+    const { rows: [group] } = await pool.query(
+      "UPDATE classes SET name = $3 WHERE id = $1 AND owner_id = $2 RETURNING id, name",
+      [ids.classId, ids.ownerId, name],
+    );
+    if (!group) return response.status(404).json({ code: "NOT_FOUND" });
+    response.json({ class: group });
+  });
+
+  // Remove a turma com atividades, matrículas e entregas por cascata.
+  app.delete("/api/classes/:classId", async (request, response) => {
+    const ids = teacherIds(request, response);
+    if (!ids) return;
+    const { rowCount } = await pool.query("DELETE FROM classes WHERE id = $1 AND owner_id = $2", [ids.classId, ids.ownerId]);
+    response.sendStatus(rowCount ? 204 : 404);
+  });
+
+  // Desfaz a matrícula; as entregas ficam guardadas e voltam se o aluno reingressar.
+  app.delete("/api/classes/:classId/members/:email", async (request, response) => {
+    const ids = teacherIds(request, response);
+    if (!ids) return;
+    const email = request.params.email.toLowerCase();
+    const { rowCount } = await pool.query(
+      `DELETE FROM class_memberships m USING classes c, users u
+       WHERE m.class_id = c.id AND m.student_id = u.id AND c.id = $1 AND c.owner_id = $2 AND u.email = $3`,
+      [ids.classId, ids.ownerId, email],
+    );
+    response.sendStatus(rowCount ? 204 : 404);
+  });
+
+  app.patch("/api/classes/:classId/activities/:activityId", async (request, response) => {
+    const ids = teacherIds(request, response);
+    if (!ids) return;
+    const { title, instructions, date, time } = request.body ?? {};
+    const normalizedTitle = requiredText(title, 120);
+    const normalizedInstructions = requiredText(instructions, 5000);
+    const deadline = activityDeadline(date, time);
+    if (!normalizedTitle || !normalizedInstructions || !deadline) return response.status(400).json({ code: "INVALID_INPUT" });
+    const { rows: [activity] } = await pool.query(
+      `UPDATE activities a SET title = $4, instructions = $5, deadline = $6::timestamp AT TIME ZONE 'America/Sao_Paulo'
+       FROM classes c WHERE a.id = $1 AND a.class_id = $2 AND c.id = a.class_id AND c.owner_id = $3
+       RETURNING a.id, a.class_id AS "classId", a.title, a.instructions, a.deadline`,
+      [ids.activityId, ids.classId, ids.ownerId, normalizedTitle, normalizedInstructions, deadline],
+    );
+    if (!activity) return response.status(404).json({ code: "NOT_FOUND" });
+    response.json({ activity });
+  });
+
+  // Remove a atividade e as entregas dela por cascata.
+  app.delete("/api/classes/:classId/activities/:activityId", async (request, response) => {
+    const ids = teacherIds(request, response);
+    if (!ids) return;
+    const { rowCount } = await pool.query(
+      `DELETE FROM activities a USING classes c
+       WHERE a.id = $1 AND a.class_id = $2 AND c.id = a.class_id AND c.owner_id = $3`,
+      [ids.activityId, ids.classId, ids.ownerId],
+    );
+    response.sendStatus(rowCount ? 204 : 404);
+  });
 }

@@ -399,3 +399,15 @@ body,.sc-app,.sc-landing,.sc-login {
   .sc-activity-row .sc-row-chevron {margin-left:auto}
   .sc-login {background:var(--canvas)}
 }
+
+/* Gestão de turmas, atividades e senha */
+.sc-app .sc-danger {background:var(--late);color:var(--late-ink)!important}
+.sc-class-actions {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sc-class-members {margin-top:16px}
+.sc-member-compact {grid-template-columns:minmax(0,1fr) auto}
+.sc-password-form {display:grid;gap:12px;max-width:420px}
+@media (max-width:640px) {
+  .sc-class-actions {width:100%}
+  .sc-class-actions>* {flex:1 1 auto}
+  .sc-member-compact strong {grid-column:auto}
+}
