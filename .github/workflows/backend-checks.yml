@@ -11,6 +11,8 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      SINCRO_PORT: 34785
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,10 +23,17 @@ jobs:
       - run: npm run lint
       - run: npm run test:unit
       - run: npm audit
-      - run: npm run build -- --mode vercel
-      - run: docker compose up --build -d --wait
-      - run: docker compose exec -T -e APP_ORIGIN= app node --test server/auth.test.js
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose -p sincro-ci up --build -d --wait
+      - run: docker compose -p sincro-ci exec -T -e APP_ORIGIN= app npm run test:integration
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-failures
+          path: test-results/
+          if-no-files-found: ignore
       - if: failure()
-        run: docker compose logs
+        run: docker compose -p sincro-ci logs
       - if: always()
-        run: docker compose down --volumes
+        run: docker compose -p sincro-ci down --volumes

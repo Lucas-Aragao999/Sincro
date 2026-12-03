@@ -1,0 +1,165 @@
+// Exercita os fluxos de aluno e professor com banco e navegador reais.
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+// Entra pela tela de login com uma conta fictícia da composição de testes.
+async function login(page, path, role) {
+  await page.goto(path);
+  if (role === "professor") await page.getByRole("button", { name: "Usar perfil de professor" }).click();
+  await page.getByLabel("E-mail institucional").fill(`${role}@sincro.test`);
+  await page.getByLabel("Senha", { exact: true }).fill("sincro-demo");
+  await page.getByRole("button", { name: `Entrar como ${role}` }).click();
+  await expect(page).toHaveURL(role === "professor" ? /painel-professor$/ : /home$/);
+}
+
+test("E02: recarga preserva a sessão e logout fecha a rota privada", async ({ page }) => {
+  await login(page, "/Sincro/login", "aluno");
+  await page.route(/\/api\/classes$/, (route) => route.fulfill({ status: 503, json: { code: "UNAVAILABLE" } }), { times: 1 });
+  await page.reload();
+  await expect(page).toHaveURL(/home$/);
+  await expect(page.getByRole("alert")).toContainText("Não foi possível carregar as turmas");
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(page.getByRole("heading", { name: /Minhas turmas|Olá, Marina/ }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Sair", exact: true }).last().click();
+  await expect(page).toHaveURL(/login$/);
+  await page.goto("/Sincro/agenda");
+  await expect(page).toHaveURL(/login$/);
+});
+
+test("E03/E19: validação de login, sessão expirada e recuperação", async ({ page }) => {
+  await page.route("**/api/auth/session", (route) => route.fulfill({
+    status: 401, json: { code: "SESSION_EXPIRED" },
+  }), { times: 1 });
+  await page.goto("/Sincro/agenda");
+  await expect(page.getByText("Sua sessão expirou. Entre novamente.")).toBeVisible();
+  await page.getByRole("button", { name: "Entrar como aluno", exact: true }).click();
+  await expect(page.getByLabel("E-mail institucional")).toBeFocused();
+  await page.route("**/api/auth/login", (route) => route.fulfill({
+    status: 401, json: { code: "INVALID_CREDENTIALS" },
+  }), { times: 1 });
+  await page.getByLabel("E-mail institucional").fill("aluno@sincro.test");
+  await page.getByLabel("Senha", { exact: true }).fill("invalida");
+  await page.getByRole("button", { name: "Entrar como aluno", exact: true }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("E-mail institucional")).toHaveValue("aluno@sincro.test");
+  await expect(page.getByRole("button", { name: "Entrar como aluno", exact: true })).toBeEnabled();
+});
+
+test("E04/E05/E09/E11/E13–E17: publicação, ingresso e entrega entre sessões", async ({ page, browser, baseURL }) => {
+  const name = `Turma ${randomUUID().slice(0, 8)}`;
+  await login(page, "/Sincro/login", "professor");
+  await page.getByRole("button", { name: "Criar turma", exact: true }).first().click();
+  await page.getByLabel("Nome da turma").fill(name);
+  await page.getByRole("dialog").getByRole("button", { name: "Criar turma", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Turma criada" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  const code = await page.locator(".sc-class-code strong").innerText();
+  await page.getByRole("link", { name: "Nova atividade" }).click();
+  await page.getByLabel("Título", { exact: true }).fill("Projeto integrador");
+  await page.getByLabel("Instruções", { exact: true }).fill("Envie um parágrafo.");
+  await page.getByLabel("Data de entrega", { exact: true }).fill("2020-01-01");
+  await page.getByLabel("Horário de entrega", { exact: true }).fill("23:30");
+  await page.getByRole("button", { name: "Publicar atividade" }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Atividades" }).click();
+  await page.getByRole("combobox", { name: "Turma", exact: true }).selectOption({ label: name });
+  await page.getByRole("link", { name: /Projeto integrador/ }).click();
+  await expect(page.getByText("Esta turma ainda não tem alunos")).toBeVisible();
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copiar código" }).click();
+  await expect(page.getByText("Código copiado.")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+
+  const context = await browser.newContext({ baseURL, viewport: page.viewportSize(), timezoneId: "America/Sao_Paulo" });
+  try {
+    const student = await context.newPage();
+    await login(student, "/Sincro/login", "aluno");
+    await student.getByRole("button", { name: "Entrar em turma", exact: true }).first().click();
+    await student.getByLabel("Código da turma").fill("0000000000000000");
+    await student.getByRole("button", { name: "Confirmar ingresso" }).click();
+    await expect(student.getByRole("alert")).toContainText("Código de turma inválido");
+    await student.getByLabel("Código da turma").fill(code);
+    await student.getByRole("button", { name: "Confirmar ingresso" }).click();
+    await expect(student.getByRole("status")).toContainText(name);
+    await student.goto("/Sincro/agenda");
+    await student.getByRole("link", { name: new RegExp(`Projeto integrador.*${name}`) }).click();
+    await expect(student.getByText("Atrasada", { exact: true })).toBeVisible();
+    const input = student.getByLabel("Texto da entrega");
+    await student.getByRole("button", { name: "Enviar entrega" }).click();
+    await expect(input).toBeFocused();
+    await input.fill("Resposta persistida pelo fluxo real.");
+    await student.route("**/delivery", (route) => route.fulfill({ status: 503, json: { code: "UNAVAILABLE" } }), { times: 1 });
+    await student.getByRole("button", { name: "Enviar entrega" }).click();
+    await expect(student.getByRole("alert")).toContainText("Não foi possível enviar");
+    await expect(input).toHaveValue("Resposta persistida pelo fluxo real.");
+    await student.getByRole("button", { name: "Enviar entrega" }).click();
+    await expect(student.getByText("Entregue", { exact: true })).toBeVisible();
+    await student.reload();
+    await expect(student.getByText("Resposta persistida pelo fluxo real.")).toBeVisible();
+  } finally {
+    await context.close();
+  }
+  await page.getByRole("button", { name: "Atualizar entregas" }).click();
+  const trigger = page.getByRole("button", { name: /Ver entrega de/ });
+  await trigger.click();
+  await expect(page.getByRole("dialog")).toContainText("Resposta persistida pelo fluxo real.");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("E07/E12: busca, prazos do mesmo dia e filtro vazio em São Paulo", async ({ page }) => {
+  await page.goto("http://127.0.0.1:34784/");
+  await page.evaluate(() => {
+    sessionStorage.setItem("sincro-demo-user", "aluno@sincro.test");
+    localStorage.setItem("sincro-demo-data", JSON.stringify({
+      classes: [{ id: "teste", name: "Banco de Dados", members: ["aluno@sincro.test"] }],
+      activities: [
+        { id: "2", classId: "teste", title: "Segundo prazo", deadline: "2026-12-10T02:30:00Z", deliveries: {} },
+        { id: "1", classId: "teste", title: "Primeiro prazo", deadline: "2026-12-09T23:30:00Z", deliveries: {} },
+      ],
+    }));
+  });
+  await page.clock.setFixedTime(new Date("2026-12-02T15:00:00Z"));
+  await page.goto("http://127.0.0.1:34784/home");
+  const search = page.getByRole("textbox", { name: "Buscar turma" });
+  await search.fill("sem resultados");
+  await expect(page.getByText("Nenhuma turma encontrada.")).toBeVisible();
+  await search.clear();
+  await expect(page.getByRole("link", { name: /Banco de Dados.*atividade/ })).toBeVisible();
+  await page.goto("http://127.0.0.1:34784/agenda");
+  const day = page.getByRole("heading", { name: /9 de dezembro/ });
+  await expect(day).toBeVisible();
+  const rows = day.locator("..").getByRole("link");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Primeiro prazo");
+  await page.getByRole("button", { name: /^1 de dezembro/ }).click();
+  await expect(page.getByText("Nenhum prazo neste dia.")).toBeVisible();
+  await page.getByRole("button", { name: "Ver todos os prazos" }).click();
+  await expect(rows).toHaveCount(2);
+});
+
+test("E18/E20/Q02: demonstração estática, tema persistente e auditoria automatizada", async ({ page }) => {
+  const calls = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname.startsWith("/api/")) calls.push(request.url());
+  });
+  await login(page, "http://127.0.0.1:34784/login", "aluno");
+  await page.goto("http://127.0.0.1:34784/agenda");
+  await expect(page.getByRole("heading", { name: "Minha agenda" })).toBeVisible();
+  await page.getByRole("link", { name: /Diagrama de casos de uso/ }).first().click();
+  await page.getByLabel("Texto da entrega").fill("Entrega da demonstração.");
+  await page.getByRole("button", { name: "Enviar entrega" }).click();
+  await page.reload();
+  await expect(page.getByText("Entrega da demonstração.")).toBeVisible();
+  await page.goto("http://127.0.0.1:34784/configuracoes");
+  for (const dark of [false, true]) {
+    if (dark) await page.getByRole("switch", { name: "Modo escuro" }).click();
+    await expect(page.getByRole("switch", { name: "Modo escuro" })).toHaveAttribute("aria-checked", String(dark));
+    const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) }))).toEqual([]);
+  }
+  await page.reload();
+  await expect(page.getByRole("switch", { name: "Modo escuro" })).toBeChecked();
+  expect(calls).toEqual([]);
+});

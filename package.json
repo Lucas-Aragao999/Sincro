@@ -12,6 +12,9 @@
     "db:seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local server/setup.js --seed",
     "test:auth": "node --env-file-if-exists=.env --env-file-if-exists=.env.local --test server/auth.test.js",
     "test:unit": "node --test server/*.unit.test.js",
+    "test:integration": "node --test server/auth.test.js",
+    "pretest:e2e": "npm run build -- --mode vercel",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "preview": "vite preview"
   },
@@ -23,7 +26,9 @@
     "react-router-dom": "^7.18.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",

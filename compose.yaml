@@ -3,10 +3,10 @@ services:
   app:
     build: .
     ports:
-      - "127.0.0.1:34781:34781"
+      - "127.0.0.1:${SINCRO_PORT:-34781}:34781"
     environment:
       PORT: "34781"
-      APP_ORIGIN: http://127.0.0.1:34781
+      APP_ORIGIN: http://127.0.0.1:${SINCRO_PORT:-34781}
       DATABASE_URL: postgres://sincro:sincro-local@db:5432/sincro
     depends_on:
       db:

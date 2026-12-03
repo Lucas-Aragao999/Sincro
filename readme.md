@@ -217,6 +217,22 @@ Para rodar a suíte de integração no banco local, execute `docker compose exec
 
 Os testes de regras e logs rodam com `npm run test:unit`. Os logs da API usam JSON com `requestId`, método HTTP, status e duração em milissegundos. Use o cabeçalho `X-Request-Id` da resposta para localizar a entrada em `docker compose logs app`.
 
+### Testes de ponta a ponta
+
+Use um projeto Compose de QA com banco próprio. No PowerShell, execute:
+
+```powershell
+$env:SINCRO_PORT = '34785'
+docker compose -p sincro-plano-qa up --build -d --wait
+npx playwright install chromium
+docker compose -p sincro-plano-qa exec -T -e APP_ORIGIN= app npm run test:integration
+npm run test:e2e
+```
+
+O Playwright usa desktop e celular e inicia a prévia Vercel na porta 34784. As fixtures ficam no banco de QA. Ao terminar, `docker compose -p sincro-plano-qa down --volumes` remove esse banco descartável. O comando deve ser usado somente com o projeto de QA.
+
+Para medir o catálogo com amostras sintéticas em três volumes, execute `docker compose -p sincro-plano-qa exec -T app node server/measure-catalog.mjs`. A medição registra tamanho da resposta, p50 e p95 e remove a conta e a turma criadas.
+
 ### Frontend na Vercel
 
 O `vercel.json` configura o build estático na raiz do domínio e o fallback para rotas abertas diretamente, como `/login` e `/agenda`. Execute `npm run build -- --mode vercel` para reproduzir o build. [Vite na Vercel](https://vercel.com/docs/frameworks/frontend/vite)
@@ -233,3 +249,5 @@ A Vercel usa as contas fictícias documentadas acima e armazena a demonstração
 | `GET /api/classes/agenda` | Prazos e estados do aluno, sem textos de entrega |
 
 O ingresso em `POST /api/classes/join` aceita até dez tentativas por conta a cada minuto na instância. Acima do limite, a API devolve `429` com `Retry-After`.
+
+O catálogo e o detalhe individual aceitam `?summary=1` para omitir o texto da entrega e conservar seu horário. O painel do professor usa esse resumo. O diálogo lê o texto sob demanda no detalhe autorizado.
