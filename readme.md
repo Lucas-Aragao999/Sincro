@@ -1,6 +1,113 @@
 # Sincro
 
-Organizador acadêmico para alunos e professores. A API usa Express e PostgreSQL para login, turmas, atividades e entregas. As hospedagens estáticas (GitHub Pages e Vercel) rodam uma demonstração sem banco, com os dados salvos no navegador.
+Organizador acadêmico de turmas, atividades, prazos e entregas para alunos e professores da Etec Bento Quirino.
+
+| | |
+| --- | --- |
+| Repositório | https://github.com/Lucas-Aragao999/Sincro |
+| Aplicação online | https://sincro-zeta.vercel.app |
+| Contas para avaliação | `professor@sincro.test` e `aluno@sincro.test`, ambas com a senha `sincro-demo` |
+
+## Integrantes
+
+| Nome completo | RM |
+| --- | --- |
+| Lucas Ferreira Rodrigues | 20240308 |
+| Lucas Aragão | _a confirmar_ |
+
+## Descrição do projeto
+
+Na Etec Bento Quirino, cada professor publica atividades e prazos para várias turmas, e cada aluno acompanha atividades de várias disciplinas ao mesmo tempo. Sem um lugar único para isso, o aluno precisa juntar as informações para saber o que ainda falta entregar. O professor, por sua vez, precisa conferir aluno por aluno quem já entregou.
+
+O Sincro reúne essas informações por turma. O professor cria a turma e compartilha um código de ingresso, publica atividades com instruções e prazo e acompanha as entregas. O aluno entra na turma pelo código, vê as atividades na turma e numa agenda por data e envia a entrega em texto. A aplicação calcula o estado de cada atividade a partir do prazo e da entrega.
+
+## Objetivos
+
+- Centralizar, por turma, as atividades, instruções e prazos publicados pelo professor.
+- Permitir que o aluno ingresse na turma por um código curto, consulte a agenda e envie a entrega em texto.
+- Mostrar ao aluno o estado de cada atividade: **Pendente**, **Atrasada**, **Entregue** ou **Entregue com atraso**.
+- Dar ao professor a visão de quem entregou, com o texto e o horário de cada entrega.
+- Proteger os dados: o aluno só vê as turmas em que está matriculado e a própria entrega, e o professor só gerencia as próprias turmas.
+
+Resultados esperados: menos prazos perdidos pelos alunos, acompanhamento mais rápido das entregas pelo professor e um único lugar para consultar o que está pendente.
+
+## Metodologia
+
+1. **Revisão do protótipo.** Partimos de um protótipo em React com dados fictícios e de um briefing de design com as telas para desktop e celular.
+2. **Definição do escopo.** Os requisitos funcionais (RF01 a RF05), a stack, o modelo de dados, a segurança e a infraestrutura foram documentados em [`DEV/arquiteture`](DEV/arquiteture). Cadastro aberto, recuperação de senha, anexos, notas e notificações ficaram fora do escopo.
+3. **Planejamento por módulos.** O trabalho foi dividido em dez módulos ([`DEV/modules`](DEV/modules)). Cada sessão começou por um plano e terminou com um registro em [`DEV/docs/contexts`](DEV/docs/contexts).
+4. **Implementação por fluxo.** A ordem foi login, turmas e código de ingresso, publicação de atividades, entregas e agenda. Cada etapa trouxe a sua migração de banco versionada.
+5. **Validação ponta a ponta.** Testes unitários, testes de integração no PostgreSQL e testes de interface com Playwright em desktop e celular, incluindo verificação de acessibilidade com axe. O GitHub Actions roda tudo a cada pull request.
+6. **Revisão e melhorias.** As correções e melhorias entraram por pull requests, um por tema.
+7. **Publicação.** A demonstração foi publicada na Vercel e conferida na URL pública.
+
+## Tecnologias utilizadas
+
+### Banco de dados
+
+O Sincro usa **PostgreSQL 17**, um banco relacional. Escolhemos um banco relacional porque turmas, matrículas, atividades e entregas dependem umas das outras e precisam de restrições garantidas pelo próprio banco.
+
+| Tabela | Conteúdo e restrições |
+| --- | --- |
+| `users` | Nome, e-mail único em minúsculas, hash da senha (scrypt) e papel `aluno` ou `professor` |
+| `sessions` | Hash do token de sessão, usuário e expiração |
+| `classes` | Nome, professor responsável e código de ingresso único |
+| `class_memberships` | Turma e aluno, sem matrícula repetida |
+| `activities` | Turma, título, instruções e prazo com fuso horário |
+| `deliveries` | Atividade, aluno, texto e data de envio, com uma entrega por aluno e atividade |
+
+- As chaves estrangeiras usam `ON DELETE CASCADE`: excluir uma turma remove as atividades, matrículas e entregas dela.
+- O backend acessa o banco pelo driver `pg`, sempre com consultas parametrizadas.
+- As migrações ficam em [`db/`](db) e são registradas na tabela `schema_migrations`.
+- Durante o desenvolvimento usamos o **Neon** (PostgreSQL gerenciado) e o PostgreSQL 17 em Docker, que também roda nos testes do GitHub Actions.
+
+### Inteligência Artificial
+
+| Ferramenta | Uso no projeto |
+| --- | --- |
+| **Codex** (OpenAI) | Planejamento, documentação de arquitetura, implementação dos fluxos e testes. As sessões estão registradas em [`DEV/docs/contexts`](DEV/docs/contexts). |
+| **Claude Code** (Anthropic) | Revisão do código, correções de segurança e robustez, gestão de turmas e atividades, troca de senha, reorganização do frontend, testes e publicação na Vercel. |
+| **OpenCode** | Agente de código de apoio ao desenvolvimento, seguindo as mesmas regras dos demais agentes. |
+
+As regras comuns para os agentes de IA ficam em [`DEV/AGENTS.MD`](DEV/AGENTS.MD), e os modelos de configuração de cada ferramenta ficam em [`DEV/conf`](DEV/conf). Todo código gerado com IA passou por revisão da equipe e pelos testes automatizados.
+
+A aplicação em si não usa nenhum serviço de IA.
+
+### Demais tecnologias
+
+| Camada | Tecnologias |
+| --- | --- |
+| Frontend | JavaScript, React 19, React Router 7, CSS e Vite 8 |
+| Backend | Node.js 24 e Express 5 |
+| Qualidade | ESLint, `node:test`, Playwright e axe-core |
+| Infraestrutura | Docker Compose, GitHub Actions e Vercel |
+
+## Aplicação online e ambiente de implementação
+
+**Link:** https://sincro-zeta.vercel.app
+
+| Item | Descrição |
+| --- | --- |
+| Hospedagem (deploy) | **Vercel**, com HTTPS e rede de distribuição (CDN). A versão de produção é publicada a partir do branch `master` com a Vercel CLI. |
+| Tecnologias e linguagens | JavaScript (ES Modules), JSX, HTML e CSS. O Vite gera, no modo `vercel`, um site estático com React e React Router. |
+| Ambiente de execução | A versão pública roda no navegador do visitante. A Vercel entrega os arquivos estáticos e redireciona qualquer rota para o `index.html`, então links como `/login` e `/agenda` abrem direto. A configuração fica em [`vercel.json`](vercel.json), com cabeçalhos de segurança (CSP, HSTS e outros). |
+| Dados na versão pública | Como a Vercel serve apenas a parte estática, [`src/lib/demo.js`](src/lib/demo.js) simula a API com as mesmas rotas e respostas. Os dados ficam no armazenamento local do navegador. |
+| Versão integrada | A versão completa, com API e banco, roda em Docker Compose: um contêiner Node.js 24 serve a interface e a API Express, e outro roda o PostgreSQL 17 com volume persistente. As instruções estão em [Docker local](#docker-local). |
+| Serviços externos | Vercel (hospedagem), GitHub (repositório e GitHub Actions) e Google Fonts (fonte Inter). A versão integrada depende também do PostgreSQL. A aplicação não usa APIs de terceiros nem serviços de IA. |
+
+### Roteiro de avaliação
+
+1. Entre como `professor@sincro.test` (senha `sincro-demo`), crie uma turma, copie o código de ingresso e publique uma atividade.
+2. Saia e entre como `aluno@sincro.test`. Ingresse na turma com o código, abra a atividade pela turma ou pela agenda e envie uma entrega em texto.
+3. Saia e entre de novo como professor. Na atividade, confira o estado de cada aluno e abra o texto entregue.
+
+Na versão online, os dados ficam salvos no navegador. Faça o roteiro inteiro no mesmo navegador. Os dados não aparecem em outro computador.
+
+---
+
+## Documentação técnica
+
+A API usa Express e PostgreSQL para login, turmas, atividades e entregas. As hospedagens estáticas (Vercel e GitHub Pages) rodam a demonstração sem banco, com os dados salvos no navegador.
 
 ## Rodar localmente
 
@@ -89,7 +196,7 @@ Para medir o catálogo com amostras sintéticas em três volumes, execute `docke
 
 ### Publicação
 
-O GitHub Pages publica o `master` somente depois que o workflow `Backend checks` passa. A Vercel publica pela integração com o GitHub, fora desse controle.
+O GitHub Pages publica o `master` somente depois que o workflow `Backend checks` passa. A Vercel ainda não está ligada ao GitHub. Cada nova versão de produção é publicada manualmente com `npx vercel deploy --prod`, a partir do `master` atualizado.
 
 ### Frontend na Vercel
 
