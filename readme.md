@@ -67,7 +67,7 @@ Execute `docker compose up --build -d` e abra [Sincro local](http://127.0.0.1:34
 
 O PostgreSQL usa a rede interna e um volume local. `docker compose down` para os serviços e preserva os dados para a próxima execução.
 
-Para rodar a suíte de integração no banco local, execute `docker compose exec -T -e APP_ORIGIN= app node --test server/auth.test.js`. O teste cria contas temporárias e remove os registros ao terminar.
+Para rodar a suíte de integração no banco local, execute `docker compose exec -T -e APP_ORIGIN= app npm run test:integration`. O teste cria contas temporárias e remove os registros ao terminar.
 
 Os testes de regras e logs rodam com `npm run test:unit`. Os logs da API usam JSON com `requestId`, método HTTP, status e duração em milissegundos. Falhas incluem `error` com tipo, código e linhas do stack, sem a mensagem. Use o cabeçalho `X-Request-Id` da resposta para localizar a entrada em `docker compose logs app`.
 
@@ -105,6 +105,18 @@ A Vercel usa as contas fictícias documentadas acima e armazena a demonstração
 | `GET /api/classes/:classId` | Detalhe da turma e atividades |
 | `GET /api/classes/:classId/activities/:activityId` | Detalhe da atividade e entregas visíveis conforme o perfil |
 | `GET /api/classes/agenda` | Prazos e estados do aluno, sem textos de entrega |
+
+| Gestão (somente o professor dono da turma) | Resultado |
+| --- | --- |
+| `PATCH /api/classes/:classId` | Renomeia a turma |
+| `DELETE /api/classes/:classId` | Exclui a turma com atividades, matrículas e entregas |
+| `DELETE /api/classes/:classId/members/:email` | Remove o aluno; as entregas ficam guardadas e voltam se ele reingressar |
+| `PATCH /api/classes/:classId/activities/:activityId` | Edita título, instruções e prazo, mantendo as entregas |
+| `DELETE /api/classes/:classId/activities/:activityId` | Exclui a atividade e as entregas dela |
+
+Outro professor recebe `404`, sem saber se a turma existe. Todas as rotas que alteram dados exigem o cabeçalho `Origin` da aplicação.
+
+`POST /api/auth/password` troca a senha da própria conta (`current` e `next`, com 8 a 256 caracteres), mantém a sessão atual e encerra as demais. As contas públicas do seed (`aluno@sincro.test` e `professor@sincro.test`) recebem `403 DEMO_ACCOUNT`, para ninguém bloquear a demonstração.
 
 Os códigos de turma têm 8 caracteres, sem 0, O, 1, I e L para evitar confusão ao ditar. O ingresso ignora espaços, hífens e maiúsculas, e continua aceitando os códigos antigos de 16 caracteres. O ingresso em `POST /api/classes/join` aceita até dez tentativas por conta a cada minuto na instância. Acima do limite, a API devolve `429` com `Retry-After`.
 

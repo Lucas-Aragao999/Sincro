@@ -1,12 +1,14 @@
 // Exibe a entrega do próprio aluno ou o acompanhamento do professor.
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { copyClassCode, deliveryStatus, formatDate } from "../lib/activity";
 import { classRequest } from "../lib/api";
+import { useAction } from "../lib/useAction";
+import ConfirmDialog from "./ConfirmDialog";
 import { people } from "./icons";
 import Message from "./Message";
 
-export default function Activity({ activities, classes, teacher, email, saveDelivery, refreshCatalog }) {
+export default function Activity({ activities, classes, teacher, email, saveDelivery, refreshCatalog, deleteActivity }) {
   const { activityId, classId } = useParams();
   const item = activities.find((entry) => entry.id === activityId && entry.classId === classId);
   const group = classes.find((entry) => entry.id === classId);
@@ -19,12 +21,20 @@ export default function Activity({ activities, classes, teacher, email, saveDeli
   const [copyNotice, setCopyNotice] = useState("");
   const deliveryDialog = useRef(null);
   const detailRequest = useRef(null);
+  const removal = useAction();
+  const navigate = useNavigate();
   useEffect(() => () => detailRequest.current?.abort(), []);
   if (!item || !group) return <Message title="Acesso negado ou atividade inexistente" />;
   const delivery = item.deliveries?.[email];
   const selectedDelivery = deliveryDetail?.delivery;
   const activityStatus = deliveryStatus(item, email);
   const deliveredCount = teacher ? group.members.filter((member) => item.deliveries?.[member]).length : 0;
+
+  // Exclui a atividade e volta para a turma com a confirmação.
+  async function confirmRemoval() {
+    const deleted = await removal.run(async () => (await deleteActivity(classId, activityId)).status === 204, "Não foi possível excluir a atividade. Tente novamente.");
+    if (deleted) navigate("/turma/" + classId, { replace: true, state: { notice: `Atividade ${item.title} excluída.` } });
+  }
 
   // Mantém as entregas visíveis enquanto consulta o catálogo atualizado.
   async function refreshDeliveries() {
@@ -92,7 +102,14 @@ export default function Activity({ activities, classes, teacher, email, saveDeli
       <h1>{item.title}</h1>
       {group.teacherName && <p>{group.teacherName}</p>}
       {teacher ? <p>Prazo: {formatDate(item.deadline)}</p> : <span className="sc-status" data-status={activityStatus}>{activityStatus}</span>}
+      {teacher && <div className="sc-class-actions">
+        <Link className="sc-button sc-quiet" to={`/editar-atividade/${classId}/${activityId}`}>Editar atividade</Link>
+        <button type="button" className="sc-danger" onClick={removal.show}>Excluir atividade</button>
+      </div>}
     </header>
+    {teacher && <ConfirmDialog action={removal} title="Excluir atividade" confirmLabel="Excluir"
+      description={`A atividade ${item.title} e as entregas recebidas serão excluídas. Essa ação não pode ser desfeita.`}
+      onConfirm={confirmRemoval} />}
     <div className={teacher ? "sc-activity-content" : "sc-activity-content sc-activity-student"}>
       {!teacher && <section className="sc-card sc-activity-deadline">
         <h2>Prazo de entrega</h2>
