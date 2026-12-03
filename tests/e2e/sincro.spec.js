@@ -94,13 +94,14 @@ test("E04/E05/E09/E11/E13–E17: publicação, ingresso e entrega entre sessões
     await expect(student.getByRole("alert")).toContainText("Não foi possível enviar");
     await expect(input).toHaveValue("Resposta persistida pelo fluxo real.");
     await student.getByRole("button", { name: "Enviar entrega" }).click();
-    await expect(student.getByText("Entregue", { exact: true })).toBeVisible();
+    await expect(student.getByText("Entregue com atraso", { exact: true })).toBeVisible();
     await student.reload();
     await expect(student.getByText("Resposta persistida pelo fluxo real.")).toBeVisible();
   } finally {
     await context.close();
   }
   await page.getByRole("button", { name: "Atualizar entregas" }).click();
+  await expect(page.locator(".sc-delivery-roster .sc-status")).toHaveText("Entregue com atraso");
   const trigger = page.getByRole("button", { name: /Ver entrega de/ });
   await trigger.click();
   await expect(page.getByRole("dialog")).toContainText("Resposta persistida pelo fluxo real.");
@@ -204,4 +205,34 @@ test("E21: demonstração estática cobre turma, publicação, ingresso e entreg
   await page.goto(activity);
   await page.getByRole("button", { name: "Ver entrega de Marina Oliveira" }).click();
   await expect(page.getByRole("dialog")).toContainText("Resumo enviado na demonstração.");
+});
+
+test("E22: o painel do aluno traz atividades novas ao voltar para a aba", async ({ page, browser, baseURL }) => {
+  const origin = new URL(baseURL).origin;
+  const teacher = await browser.newContext({ baseURL });
+  try {
+    const teacherPage = await teacher.newPage();
+    await login(teacherPage, "/Sincro/login", "professor");
+    const api = (path, data) => teacherPage.request.post("/api/classes" + path, { data, headers: { Origin: origin } });
+    const group = (await (await api("", { name: `Foco ${randomUUID().slice(0, 8)}` })).json()).class;
+
+    await page.clock.install();
+    await login(page, "/Sincro/login", "aluno");
+    await page.getByRole("button", { name: "Entrar em turma", exact: true }).first().click();
+    await page.getByLabel("Código da turma").fill(group.code);
+    await page.getByRole("button", { name: "Confirmar ingresso" }).click();
+    await expect(page.getByRole("link", { name: new RegExp(`${group.name}.*0 atividade`) })).toBeVisible();
+
+    const published = await api(`/${group.id}/activities`, {
+      id: randomUUID(), title: `Leitura ${group.name}`, instructions: "Leia o capítulo.", date: "2099-01-01", time: "10:00",
+    });
+    expect(published.status()).toBe(201);
+    await page.clock.fastForward("00:31");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.getByRole("link", { name: new RegExp(`${group.name}.*1 atividade`) })).toBeVisible();
+    await page.getByRole("link", { name: new RegExp(`${group.name}.*1 atividade`) }).click();
+    await expect(page.getByRole("link", { name: new RegExp(`Leitura ${group.name}`) })).toBeVisible();
+  } finally {
+    await teacher.close();
+  }
 });

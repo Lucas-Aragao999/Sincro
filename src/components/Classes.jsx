@@ -14,7 +14,7 @@ export default function Classes({ teacher, user, classes, activities, email, sav
   const dialog = useRef(null);
   const submitting = useRef(false);
   const navigate = useNavigate();
-  const pending = activities.filter((item) => deliveryStatus(item, email) !== "Entregue");
+  const pending = activities.filter((item) => !item.deliveries?.[email]);
   const [dashboardDate, setDashboardDate] = useState("");
   const upcoming = (dashboardDate || teacher ? activities : pending).filter((item) => dashboardDate
     ? calendarDay.format(new Date(item.deadline)) === dashboardDate

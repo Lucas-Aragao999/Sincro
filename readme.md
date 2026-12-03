@@ -106,6 +106,6 @@ A Vercel usa as contas fictícias documentadas acima e armazena a demonstração
 | `GET /api/classes/:classId/activities/:activityId` | Detalhe da atividade e entregas visíveis conforme o perfil |
 | `GET /api/classes/agenda` | Prazos e estados do aluno, sem textos de entrega |
 
-O ingresso em `POST /api/classes/join` aceita até dez tentativas por conta a cada minuto na instância. Acima do limite, a API devolve `429` com `Retry-After`.
+Os códigos de turma têm 8 caracteres, sem 0, O, 1, I e L para evitar confusão ao ditar. O ingresso ignora espaços, hífens e maiúsculas, e continua aceitando os códigos antigos de 16 caracteres. O ingresso em `POST /api/classes/join` aceita até dez tentativas por conta a cada minuto na instância. Acima do limite, a API devolve `429` com `Retry-After`.
 
 O catálogo e o detalhe individual aceitam `?summary=1` para omitir o texto da entrega e conservar seu horário. O painel do professor usa esse resumo. O diálogo lê o texto sob demanda no detalhe autorizado.

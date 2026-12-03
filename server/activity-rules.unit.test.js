@@ -19,6 +19,8 @@ test("deriva estado com base no prazo e dá prioridade à entrega", () => {
   const now = Date.parse("2026-12-02T12:00Z");
   assert.equal(activityStatus("2026-12-02T12:00Z", false, now), "Pendente");
   assert.equal(activityStatus("2026-12-02T11:59Z", false, now), "Atrasada");
-  assert.equal(activityStatus("2026-12-02T11:59Z", true, now), "Entregue");
+  assert.equal(activityStatus("2026-12-02T11:59Z", "2026-12-02T11:59Z", now), "Entregue");
+  assert.equal(activityStatus("2026-12-02T11:59Z", "2026-12-02T12:00Z", now), "Entregue com atraso");
+  assert.equal(activityStatus("2026-12-02T13:00Z", "2026-12-02T11:00Z", now), "Entregue");
   assert.equal(activityStatus(new Date(now + 1), false, now + 1), "Pendente");
 });
