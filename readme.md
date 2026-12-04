@@ -4,7 +4,8 @@
 
 ## Integrantes
 
-Preenchimento pendente dos nomes completos e RMs dos integrantes da equipe.
+Lucas Aragão - 20240404
+Lucas Rodrigues - 20240308
 
 ## Descrição do projeto
 
